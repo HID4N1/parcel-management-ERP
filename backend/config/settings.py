@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     'app.shipments.apps.ShipmentsConfig',
     'app.transport.apps.TransportConfig',
     'app.billing.apps.BillingConfig',
+    'app.notification.apps.NotificationConfig',
 ]
 
 MIDDLEWARE = [
