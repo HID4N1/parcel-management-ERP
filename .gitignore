@@ -3,3 +3,8 @@ backend/.venv/
 backend/db.sqlite3
 __pycache__/
 *.py[cod]
+.agents/
+skills-lock.json
+backend/.env
+backend/.env.*
+!backend/.env.example
