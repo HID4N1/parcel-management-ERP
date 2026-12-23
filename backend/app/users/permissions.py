@@ -15,6 +15,11 @@ class IsAdmin(RolePermission):
 class IsAgent(RolePermission):
     role = "AGENT"
 
+    def has_permission(self, request, view):
+        return super().has_permission(request, view) and bool(
+            request.user.agency_id and request.user.agency.is_active
+        )
+
 
 class IsDriver(RolePermission):
     role = "DRIVER"

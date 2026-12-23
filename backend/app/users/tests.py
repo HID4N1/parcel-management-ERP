@@ -23,7 +23,7 @@ class AuthenticationTests(APITestCase):
 
     def setUp(self):
         self.client.handler.enforce_csrf_checks = True
-        self.agency = Agency.objects.create(name="Centre")
+        self.agency = Agency.objects.create(city="Centre", phone="+212612345678")
         self.users = {}
         for role in User.Role.values:
             self.users[role] = User.objects.create_user(
@@ -54,7 +54,7 @@ class AuthenticationTests(APITestCase):
                 self.assertTrue(response.cookies["karim_access"]["httponly"])
                 me = self.client.get("/api/v1/auth/me/")
                 self.assertEqual(me.data["user"]["role"], role)
-                self.assertEqual(me.data["user"]["agency_name"], "Centre" if role == "AGENT" else None)
+                self.assertEqual(me.data["user"]["agency_name"], "Agence Centre" if role == "AGENT" else None)
 
     def test_invalid_and_inactive_login(self):
         self.assertEqual(self.post("/api/v1/auth/login/", {"email": self.users["ADMIN"].email, "password": "bad"}).status_code, 400)

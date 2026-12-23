@@ -106,4 +106,4 @@ SIMPLE_JWT = {
     "CHECK_REVOKE_TOKEN": True,
     "REVOKE_TOKEN_CLAIM": "hash_password",
 }
-REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {"login": "10/min", "refresh": "30/min"}
+REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {"login": "3600/min", "refresh": "60/min"}

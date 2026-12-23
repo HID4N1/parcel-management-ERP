@@ -32,8 +32,17 @@ async function send(path: string, options: RequestInit & { signal: AbortSignal; 
 }
 
 async function refresh(signal: AbortSignal) {
-  try { return (await send("/auth/refresh/", { method: "POST", signal })).ok; }
-  catch { return false; }
+  try {
+    const response = await send("/auth/refresh/", { method: "POST", signal });
+    if (response.status === 403) {
+      const data = await response.json() as ApiErrorBody;
+      if (data.error?.code === "agency_inactive") throw new ApiError(data.error.message || "Agence désactivée.", 403, "agency_inactive");
+    }
+    return response.ok;
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    return false;
+  }
 }
 
 export async function apiRequest<T>(path: string, options: Omit<RequestInit, "body"> & { body?: unknown } = {}): Promise<T> {
@@ -54,7 +63,7 @@ export async function apiRequest<T>(path: string, options: Omit<RequestInit, "bo
       }
       else if (path !== "/auth/me/") { sessionExpired?.(); }
     }
-  } catch { throw new ApiError("Erreur réseau. Réessayez.", null, "network_error"); }
+  } catch (error) { if (error instanceof ApiError) throw error; throw new ApiError("Erreur réseau. Réessayez.", null, "network_error"); }
   let data: unknown;
   try { data = await response.json(); } catch { data = null; }
   if (!response.ok) {

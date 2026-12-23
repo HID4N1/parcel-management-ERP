@@ -5,6 +5,11 @@ from .models import Agency
 
 @admin.register(Agency)
 class AgencyAdmin(admin.ModelAdmin):
-    list_display = ("name", "adresse", "phone", "long", "lat")
-    search_fields = ("name", "adresse", "phone")
+    list_display = ("name", "country", "city", "phone", "is_hub", "is_active")
+    list_filter = ("country", "is_hub", "is_active")
+    search_fields = ("name", "city", "phone")
     ordering = ("name",)
+    readonly_fields = ("name", "created_at", "updated_at")
+
+    def has_delete_permission(self, request, obj=None):
+        return False

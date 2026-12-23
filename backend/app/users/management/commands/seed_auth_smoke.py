@@ -32,7 +32,9 @@ class Command(BaseCommand):
                 raise CommandError(f"Refusing to overwrite existing account {email}.")
             validate_password(password, existing)
             passwords[role] = password
-        agency, _ = Agency.objects.get_or_create(name="Smoke Agency")
+        agency = Agency.objects.filter(name__in=("Smoke Agency", "Agence Smoke")).first()
+        if agency is None:
+            agency = Agency.objects.create(city="Smoke", country="MA", address="Smoke test agency", phone="+212612345678")
         for role, email in accounts:
             user, created = User.objects.get_or_create(email=email, defaults={"role": role, "first_name": f"Smoke {role.title()}", "agency": agency if role == "AGENT" else None})
             user.role = role

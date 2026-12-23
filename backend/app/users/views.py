@@ -10,6 +10,7 @@ from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.exceptions import TokenError
+from .authentication import AgencyInactive
 
 User = get_user_model()
 
@@ -77,6 +78,8 @@ class LoginView(CsrfAPIView):
             return Response({"error": {"code": "invalid_credentials", "message": "Identifiants incorrects."}}, status=400)
         if user.role not in User.Role.values or (user.role == "AGENT" and not user.agency_id):
             return Response({"error": {"code": "invalid_account", "message": "Compte non configuré."}}, status=403)
+        if user.role == "AGENT" and not user.agency.is_active:
+            raise AgencyInactive()
         refresh = RefreshToken.for_user(user)
         response = Response({"user": user_data(user)})
         set_tokens(response, refresh)
@@ -98,6 +101,8 @@ class RefreshView(CsrfAPIView):
         try:
             refresh = RefreshToken(request.COOKIES.get(settings.AUTH_REFRESH_COOKIE, ""))
             user = User.objects.get(pk=refresh["user_id"], is_active=True)
+            if user.role == "AGENT" and (not user.agency_id or not user.agency.is_active):
+                raise AgencyInactive()
             if refresh.get(settings.SIMPLE_JWT["REVOKE_TOKEN_CLAIM"]) != get_md5_hash_password(user.password):
                 raise TokenError("Password changed")
             refresh.blacklist()

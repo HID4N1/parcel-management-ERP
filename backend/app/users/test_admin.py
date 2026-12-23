@@ -12,10 +12,11 @@ class UserAdminTests(TestCase):
             email="admin@example.test", password="StrongPass123!"
         )
         self.client.force_login(self.admin_user)
-        self.agency = Agency.objects.create(name="Centre")
+        self.agency = Agency.objects.create(city="Centre", phone="+212612345678")
 
     def test_agency_is_registered_and_user_add_form_has_assignment_fields(self):
         self.assertIn(Agency, admin.site._registry)
+        self.assertFalse(admin.site._registry[Agency].has_delete_permission(None))
         response = self.client.get(reverse("admin:users_user_add"))
         self.assertEqual(response.status_code, 200)
         for field in ("role", "agency", "is_partner"):
@@ -24,10 +25,10 @@ class UserAdminTests(TestCase):
     def test_admin_can_add_agency(self):
         response = self.client.post(
             reverse("admin:agencies_agency_add"),
-            {"name": "North", "adresse": "Main Street", "phone": "123456789"},
+            {"name": "North", "country": "MA", "city": "Rabat", "address": "Main Street", "phone": "+212612345678"},
         )
         self.assertEqual(response.status_code, 302)
-        self.assertTrue(Agency.objects.filter(name="North").exists())
+        self.assertTrue(Agency.objects.filter(name="Agence Rabat").exists())
 
     def test_admin_can_create_agent_with_agency(self):
         response = self.client.post(
@@ -62,6 +63,18 @@ class UserAdminTests(TestCase):
                 "role": User.Role.AGENT,
                 "_save": "Save",
             },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("agency", response.context["adminform"].form.errors)
+        self.assertFalse(User.objects.filter(email="agent@example.test").exists())
+
+    def test_admin_rejects_assignment_to_inactive_agency(self):
+        self.agency.is_active = False
+        self.agency.save()
+        response = self.client.post(
+            reverse("admin:users_user_add"),
+            {"email": "agent@example.test", "usable_password": "true", "password1": "StrongPass123!",
+             "password2": "StrongPass123!", "role": User.Role.AGENT, "agency": self.agency.pk, "_save": "Save"},
         )
         self.assertEqual(response.status_code, 200)
         self.assertIn("agency", response.context["adminform"].form.errors)

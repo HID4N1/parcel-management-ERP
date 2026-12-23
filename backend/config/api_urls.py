@@ -11,6 +11,7 @@ def health(request):
 
 
 from app.users.views import CsrfView, LoginView, MeView, RefreshView, LogoutView
+from app.agencies.views import AgencyListCreateView, AgencyDetailView, AgencyActivationView
 
 urlpatterns = [
     path("health/", health, name="api-health"),
@@ -19,4 +20,7 @@ urlpatterns = [
     path("auth/me/", MeView.as_view()),
     path("auth/refresh/", RefreshView.as_view()),
     path("auth/logout/", LogoutView.as_view()),
+    path("agencies/", AgencyListCreateView.as_view(), name="agency-list"),
+    path("agencies/<int:pk>/", AgencyDetailView.as_view(), name="agency-detail"),
+    path("agencies/<int:pk>/activation/", AgencyActivationView.as_view(), name="agency-activation"),
 ]

@@ -1,6 +1,6 @@
-import { OperationalPage } from "@/components/layout/operational-page";
 import { RoleGuard } from "@/components/layout/role-guard";
+import { AgenciesPage } from "./agencies-page";
 
 export default function Page() {
-  return <RoleGuard role="admin"><OperationalPage title="Agences" description="Consultez les agences du réseau." /></RoleGuard>;
+  return <RoleGuard role="admin"><AgenciesPage /></RoleGuard>;
 }

@@ -10,11 +10,20 @@ class EmailUserCreationForm(AdminUserCreationForm):
         model = User
         fields = ("email", "first_name", "last_name", "role", "agency", "is_partner")
 
+    def clean_agency(self):
+        agency = self.cleaned_data.get("agency")
+        if agency and not agency.is_active and (not self.instance.pk or self.instance.agency_id != agency.pk):
+            from django import forms
+            raise forms.ValidationError("Agents cannot be assigned to an inactive agency.")
+        return agency
+
 
 class EmailUserChangeForm(UserChangeForm):
     class Meta(UserChangeForm.Meta):
         model = User
         fields = "__all__"
+
+    clean_agency = EmailUserCreationForm.clean_agency
 
 
 @admin.register(User)
