@@ -35,16 +35,3 @@ CSRF_COOKIE_SECURE = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
 STATIC_ROOT = BASE_DIR / "staticfiles"
-
-MAILERS = {
-    "default": {
-        "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
-        "OPTIONS": {
-            "host": required_env("DJANGO_EMAIL_HOST"),
-            "port": int(os.getenv("DJANGO_EMAIL_PORT", "587")),
-            "username": os.getenv("DJANGO_EMAIL_USER", ""),
-            "password": os.getenv("DJANGO_EMAIL_PASSWORD", ""),
-            "use_tls": True,
-        },
-    }
-}

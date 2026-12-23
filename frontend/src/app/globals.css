@@ -50,3 +50,10 @@ a { color: inherit; }
   .app-header { min-height: 3.5rem; padding: 0 1rem; }
   .main-content { padding: 2rem 1rem; }
 }
+.login-form button, .dashboard button { background: #294a62; color: white; cursor: pointer; border: 0; border-radius: .375rem; padding: .75rem 1rem; font: inherit; font-weight: 700; }
+.login-form button:disabled, .dashboard button:disabled { opacity: .6; cursor: wait; }
+.form-error { color: #a22525; margin: 0; }
+.loading-state { min-height: 100vh; display: grid; place-items: center; color: var(--muted); }
+.dashboard h1 { margin: 0 0 2rem; font-size: 1.75rem; }
+.dashboard p { margin: .5rem 0; }
+.dashboard button { margin-top: 2rem; }

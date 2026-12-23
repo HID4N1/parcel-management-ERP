@@ -1,5 +1,4 @@
-import { OperationalPage } from "@/components/layout/operational-page";
+import { Dashboard } from "@/components/layout/dashboard";
+import { RoleGuard } from "@/components/layout/role-guard";
 
-export default function Page() {
-  return <OperationalPage title="Tableau de bord" description="Vue d’ensemble de vos trajets." />;
-}
+export default function Page() { return <RoleGuard role="driver"><Dashboard title="Tableau de bord chauffeur" /></RoleGuard>; }

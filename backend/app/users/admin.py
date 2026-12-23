@@ -8,7 +8,7 @@ from .models import User
 class EmailUserCreationForm(AdminUserCreationForm):
     class Meta(AdminUserCreationForm.Meta):
         model = User
-        fields = ("email",)
+        fields = ("email", "first_name", "last_name", "role", "agency", "is_partner")
 
 
 class EmailUserChangeForm(UserChangeForm):
@@ -24,12 +24,31 @@ class UserAdmin(BaseUserAdmin):
     fieldsets = (
         (None, {"fields": ("email", "password")}),
         ("Personal info", {"fields": ("first_name", "last_name")}),
-        ("Permissions", {"fields": ("is_active", "is_staff", "is_superuser", "groups", "user_permissions")}),
+        ("Assignment", {"fields": ("role", "agency", "is_partner")}),
+        (
+            "Permissions",
+            {"fields": ("is_active", "is_staff", "is_superuser", "groups", "user_permissions")},
+        ),
         ("Important dates", {"fields": ("last_login", "date_joined")}),
     )
     add_fieldsets = (
-        (None, {"classes": ("wide",), "fields": ("email", "usable_password", "password1", "password2")}),
+        (
+            None,
+            {
+                "classes": ("wide",),
+                "fields": (
+                    "email", "usable_password", "password1", "password2",
+                    "first_name", "last_name", "role", "agency", "is_partner",
+                ),
+            },
+        ),
     )
-    list_display = ("email", "first_name", "last_name", "is_staff")
-    search_fields = ("email", "first_name", "last_name")
+    list_display = (
+        "email", "first_name", "last_name", "role", "agency",
+        "is_partner", "is_active", "is_staff",
+    )
+    list_filter = ("role", "agency", "is_partner", "is_active", "is_staff")
+    search_fields = ("email", "first_name", "last_name", "agency__name")
     ordering = ("email",)
+    autocomplete_fields = ("agency",)
+    list_select_related = ("agency",)

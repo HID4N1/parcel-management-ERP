@@ -1,25 +1,20 @@
-# Karin Express ERP — Phase 0 setup
+# Karin Express ERP — authentication setup
 
-The backend uses Django 6.1, Django REST Framework, SimpleJWT and uv. The frontend uses Next.js and TypeScript. Business APIs and login are not implemented yet; `/api/v1/health/` is public, and future DRF endpoints require authentication by default.
+Django 6.1, DRF and SimpleJWT serve `/api/v1/`. Next.js proxies same-origin `/api/` requests to Django. Development uses the existing SQLite database; production uses PostgreSQL. No public registration or business APIs are exposed. Staff can create accounts in Django admin. `ADMIN`, `AGENT` and `DRIVER` are business roles; `is_staff` and `is_superuser` remain separate Django permissions. Agents belong to one agency, and an agency can have several agents. Deactivate accounts to preserve historical records.
 
-## Local development
+## Local setup
 
-Requirements: Python 3.13+, uv, Node.js and npm. Run these commands from the repository root:
-
-```sh
-cp backend/.env.example backend/.env
-cp frontend/.env.example frontend/.env.local
-```
-
-Replace `DJANGO_SECRET_KEY` in `backend/.env` with a newly generated random value of at least 50 characters. The previous generated key was tracked in Git and must never be reused. Set the frontend origin in `DJANGO_CORS_ALLOWED_ORIGINS` and `DJANGO_CSRF_TRUSTED_ORIGINS` if it differs from the example. These are explicit, comma-separated origin lists; do not use wildcards. The development database remains `backend/db.sqlite3`.
+Requires Python 3.13+, uv, Node.js and npm. Copy `backend/.env.example` to `backend/.env` and `frontend/.env.example` to `frontend/.env.local`. Set a fresh `DJANGO_SECRET_KEY` of at least 50 random characters in `backend/.env`. Keep both servers on `localhost`, or update allowed hosts, CSRF origins and proxy target for your hostnames. The development API target is `http://127.0.0.1:8000`; the browser calls `/api/v1/` on the Next.js origin. Local cookies intentionally allow HTTP.
 
 ```sh
 cd backend
 uv sync --locked
-uv run python manage.py check
 uv run python manage.py migrate
+uv run python manage.py createsuperuser
 uv run python manage.py runserver
 ```
+
+`createsuperuser` creates the real initial administrator with the `ADMIN` business role and Django staff and superuser privileges. Use Django admin at `http://localhost:8000/admin/` to create or manage subsequent accounts. Set agency and partner status only for agents. Each production environment must create its own initial administrator; never use smoke accounts there.
 
 In another terminal:
 
@@ -29,26 +24,44 @@ npm ci
 npm run dev
 ```
 
-The frontend's `NEXT_PUBLIC_API_BASE_URL` includes `/api/v1` and is embedded in browser code at build time. It is an address, never a place for credentials. The existing login form and role pages are presentation only.
+For development from a device on the local network, start Next.js with `npm run dev -- --hostname 0.0.0.0`. The development config allows `192.168.1.132` as an origin.
+
+Optional development smoke accounts use dedicated `@example.test` addresses. Supply passwords through environment variables or corresponding `--admin-password`, `--agent-password`, `--driver-password` arguments. The command is idempotent for accounts it owns, refuses conflicting accounts and refuses production settings. It does not print passwords.
+
+```sh
+cd backend
+SMOKE_ADMIN_PASSWORD='...' SMOKE_AGENT_PASSWORD='...' SMOKE_DRIVER_PASSWORD='...' uv run python manage.py seed_auth_smoke
+```
+
+The smoke addresses are `smoke-admin@example.test`, `smoke-agent@example.test`, and `smoke-driver@example.test`. The agent uses `Smoke Agency`.
+
+## API and session behavior
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | `/api/v1/auth/csrf/` | Set CSRF cookie |
+| POST | `/api/v1/auth/login/` | Email and password login |
+| GET | `/api/v1/auth/me/` | Current user and agency name |
+| POST | `/api/v1/auth/refresh/` | Rotate refresh and access cookies |
+| POST | `/api/v1/auth/logout/` | Blacklist refresh and clear cookies |
+
+JWTs are only in HttpOnly cookies scoped to `/api/`, with `SameSite=Lax`. Cookies are Secure in production. Unsafe requests require `X-CSRFToken` matching the readable Django `csrftoken` cookie, including login, refresh and logout. Access lasts five minutes; refresh lasts one day and rotates on use. Logout blacklists the refresh token, but a copied access token remains valid until its five-minute expiry. Changing an account password through Django admin invalidates its existing access and refresh tokens. The frontend retries an expired authenticated request once after a coordinated refresh.
+
+Authentication endpoints are throttled. Authorization and active account status are checked against the database, including after a role change. The frontend route guard only handles navigation; backend permissions `IsAdmin`, `IsAgent`, and `IsDriver` are ready for future APIs.
 
 ## Production configuration
 
-Set `DJANGO_SETTINGS_MODULE=config.settings.production` for management commands and server processes. WSGI and ASGI default to production settings; `manage.py` defaults to development unless overridden. Set these environment variables through the deployment platform:
+Use `DJANGO_SETTINGS_MODULE=config.settings.production`, HTTPS and PostgreSQL. Set `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `POSTGRES_HOST`. Set `API_PROXY_TARGET` on the Next.js server to the internal Django URL. The proxy must replace client-supplied `X-Forwarded-Proto` and pass the real HTTPS state. Run `uv run python manage.py check --deploy`, `migrate`, and `collectstatic --noinput` with production settings before serving traffic. Configure the frontend and backend under the same public origin so cookies and CSRF work.
 
-| Variable | Purpose |
-| --- | --- |
-| `DJANGO_SECRET_KEY` | New random value, at least 50 characters; required in every environment |
-| `DJANGO_ALLOWED_HOSTS` | Comma-separated API hostnames; required in production |
-| `DJANGO_CORS_ALLOWED_ORIGINS` | Explicit browser origins; empty denies cross-origin access |
-| `DJANGO_CSRF_TRUSTED_ORIGINS` | Explicit trusted origins; required in production |
-| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST` | PostgreSQL connection; required in production |
-| `POSTGRES_PORT` | PostgreSQL port, default `5432` |
-| `DJANGO_EMAIL_HOST` | SMTP host; required in production |
-| `DJANGO_EMAIL_PORT`, `DJANGO_EMAIL_USER`, `DJANGO_EMAIL_PASSWORD` | SMTP details, if needed; port defaults to `587` with TLS |
-| `NEXT_PUBLIC_API_BASE_URL` | Public frontend API root, including `/api/v1` |
+## Verification
 
-The production settings assume a trusted HTTPS reverse proxy that **replaces** client-supplied `X-Forwarded-Proto` and passes `https` for secure requests. Do not expose Django directly behind a proxy that forwards the client's header unchanged. Django redirects HTTP to HTTPS, marks session and CSRF cookies secure, and starts with one hour of HSTS. Increase HSTS only after validating HTTPS across the deployment. The proxy must serve collected static files or route them to a static file service.
-
-Before starting production, run `uv run python manage.py check --deploy`, `uv run python manage.py migrate`, and `uv run python manage.py collectstatic --noinput` with production settings. Configure the frontend URL for the deployed API before `npm run build`; changes to `NEXT_PUBLIC_` values require a rebuild.
-
-The SimpleJWT authentication class is configured, but no login or token endpoint exists in Phase 0. Session transport and CSRF handling for connected authentication must be decided before implementing those endpoints.
+```sh
+cd backend
+uv run python manage.py check
+uv run python manage.py makemigrations --check --dry-run
+uv run python manage.py test
+cd ../frontend
+npm run lint
+npx tsc --noEmit
+npm run build
+```

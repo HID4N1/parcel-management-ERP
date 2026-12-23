@@ -10,4 +10,13 @@ def health(request):
     return Response({"status": "ok"})
 
 
-urlpatterns = [path("health/", health, name="api-health")]
+from app.users.views import CsrfView, LoginView, MeView, RefreshView, LogoutView
+
+urlpatterns = [
+    path("health/", health, name="api-health"),
+    path("auth/csrf/", CsrfView.as_view()),
+    path("auth/login/", LoginView.as_view()),
+    path("auth/me/", MeView.as_view()),
+    path("auth/refresh/", RefreshView.as_view()),
+    path("auth/logout/", LogoutView.as_view()),
+]

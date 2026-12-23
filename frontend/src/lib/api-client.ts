@@ -1,74 +1,65 @@
-type ApiErrorBody = {
-  error?: { code?: string; message?: string; details?: unknown };
-};
+type ApiErrorBody = { error?: { code?: string; message?: string; details?: unknown } };
 
 export class ApiError extends Error {
-  constructor(
-    message: string,
-    public readonly status: number | null,
-    public readonly code: string,
-    public readonly details?: unknown,
-  ) {
+  constructor(message: string, public readonly status: number | null, public readonly code: string, public readonly details?: unknown) {
     super(message);
     this.name = "ApiError";
   }
 }
 
-type ApiRequestOptions = Omit<RequestInit, "body"> & { body?: unknown };
+const ROOT = "/api/v1";
+const REQUEST_TIMEOUT_MS = 10000;
+let refreshPromise: Promise<boolean> | null = null;
+let sessionExpired: (() => void) | null = null;
+export function onSessionExpired(callback: () => void) { sessionExpired = callback; }
 
-export async function apiRequest<T>(
-  path: string,
-  options: ApiRequestOptions = {},
-): Promise<T | null> {
-  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "");
-  if (!baseUrl) {
-    throw new ApiError("API URL is not configured.", null, "configuration_error");
-  }
-  if (!path.startsWith("/") || path.startsWith("//")) {
-    throw new ApiError("API path must start with a single slash.", null, "configuration_error");
-  }
+function cookie(name: string): string | undefined {
+  return document.cookie.split("; ").find(value => value.startsWith(`${name}=`))?.split("=")[1];
+}
 
-  const { body, headers, ...rest } = options;
-  const requestHeaders = new Headers(headers);
-  requestHeaders.set("Accept", "application/json");
-  if (body !== undefined) requestHeaders.set("Content-Type", "application/json");
+async function csrf(signal: AbortSignal) {
+  if (!cookie("csrftoken")) await fetch(`${ROOT}/auth/csrf/`, { credentials: "same-origin", signal });
+}
 
+async function send(path: string, options: RequestInit & { signal: AbortSignal; body?: string }) {
+  const method = (options.method || "GET").toUpperCase();
+  if (!["GET", "HEAD", "OPTIONS"].includes(method)) await csrf(options.signal);
+  const headers = new Headers(options.headers);
+  headers.set("Accept", "application/json");
+  if (options.body) headers.set("Content-Type", "application/json");
+  if (!["GET", "HEAD", "OPTIONS"].includes(method)) headers.set("X-CSRFToken", decodeURIComponent(cookie("csrftoken") || ""));
+  return fetch(`${ROOT}${path}`, { ...options, headers, credentials: "same-origin", cache: "no-store" });
+}
+
+async function refresh(signal: AbortSignal) {
+  try { return (await send("/auth/refresh/", { method: "POST", signal })).ok; }
+  catch { return false; }
+}
+
+export async function apiRequest<T>(path: string, options: Omit<RequestInit, "body"> & { body?: unknown } = {}): Promise<T> {
+  if (!path.startsWith("/") || path.startsWith("//")) throw new ApiError("Chemin API invalide.", null, "configuration_error");
+  const { body, ...rest } = options;
+  const signal = rest.signal
+    ? AbortSignal.any([rest.signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)])
+    : AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  const request = { ...rest, signal, body: body === undefined ? undefined : JSON.stringify(body) };
   let response: Response;
   try {
-    response = await fetch(`${baseUrl}${path}`, {
-      ...rest,
-      headers: requestHeaders,
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-  } catch {
-    throw new ApiError("Network error. Please try again.", null, "network_error");
-  }
-
-  let raw: string;
-  try {
-    raw = await response.text();
-  } catch {
-    throw new ApiError("Network error. Please try again.", null, "network_error");
-  }
-  let data: unknown = null;
-  if (raw) {
-    try {
-      data = JSON.parse(raw);
-    } catch {
-      if (response.ok) {
-        throw new ApiError("Invalid server response.", response.status, "invalid_response");
+    response = await send(path, request);
+    if (response.status === 401 && !path.startsWith("/auth/login/") && !path.startsWith("/auth/refresh/")) {
+      refreshPromise ||= refresh(signal).finally(() => { refreshPromise = null; });
+      if (await refreshPromise) {
+        response = await send(path, request);
+        if (response.status === 401 && path !== "/auth/me/") sessionExpired?.();
       }
+      else if (path !== "/auth/me/") { sessionExpired?.(); }
     }
-  }
-
+  } catch { throw new ApiError("Erreur réseau. Réessayez.", null, "network_error"); }
+  let data: unknown;
+  try { data = await response.json(); } catch { data = null; }
   if (!response.ok) {
     const error = (data as ApiErrorBody | null)?.error;
-    const code = typeof error?.code === "string" ? error.code : "http_error";
-    const message = typeof error?.message === "string"
-      ? error.message
-      : response.status >= 500 ? "Server error. Please try again." : `Request failed (${response.status}).`;
-    throw new ApiError(message, response.status, code, error?.details);
+    throw new ApiError(error?.message || `Erreur (${response.status}).`, response.status, error?.code || "http_error", error?.details);
   }
-
-  return data as T | null;
+  return data as T;
 }
