@@ -1,9 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Role } from "@/lib/routes";
-import { Header } from "./header";
 import { Sidebar } from "./sidebar";
+
+const MobileNavigation = createContext<{ open: (button: HTMLButtonElement) => void } | null>(null);
+
+export function MobileMenuButton() {
+  const navigation = useContext(MobileNavigation);
+  if (!navigation) return null;
+  return <button type="button" className="mobile-menu-trigger" onClick={event => navigation.open(event.currentTarget)} aria-label="Ouvrir la navigation" aria-haspopup="dialog">☰</button>;
+}
 
 export function AppShell({ role, children }: { role: Role; children: ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -14,24 +21,23 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
     function key(event: KeyboardEvent) {
       if (event.key === "Escape") { event.preventDefault(); setOpen(false); }
       if (event.key === "Tab") {
-        const controls = [...(drawer.current?.querySelectorAll<HTMLElement>("button, a") || [])];
+        const controls = [...(drawer.current?.querySelectorAll<HTMLElement>("button:not([disabled]), a[href]") || [])].filter(control => control.getClientRects().length);
         const first = controls[0], last = controls.at(-1);
-        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
-        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+        if (event.shiftKey && (document.activeElement === first || !drawer.current?.contains(document.activeElement))) { event.preventDefault(); last?.focus(); }
+        else if (!event.shiftKey && (document.activeElement === last || !drawer.current?.contains(document.activeElement))) { event.preventDefault(); first?.focus(); }
       }
     }
     document.addEventListener("keydown", key);
     return () => document.removeEventListener("keydown", key);
   }, [open]);
   return (
-    <div className="app-shell">
+    <MobileNavigation.Provider value={{ open: button => { trigger.current = button; setOpen(true); } }}><div className="app-shell">
       <a className="skip-link" href="#main-content">Aller au contenu</a>
       <div className="desktop-sidebar"><Sidebar role={role} /></div>
       <div className="app-shell-body">
-        <Header role={role} menuRef={trigger} onMenu={() => setOpen(true)} />
         <main id="main-content" className="main-content">{children}</main>
       </div>
       {open && <div className="mobile-nav-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setOpen(false); }}><div ref={drawer} role="dialog" aria-modal="true" aria-label="Navigation" className="mobile-nav-drawer"><button ref={close} className="mobile-nav-close" onClick={() => setOpen(false)} aria-label="Fermer la navigation">×</button><Sidebar role={role} mobile onNavigate={() => setOpen(false)} /></div></div>}
-    </div>
+    </div></MobileNavigation.Provider>
   );
 }

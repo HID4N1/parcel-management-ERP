@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { ApiError, apiRequest } from "@/lib/api-client";
 import { countryName } from "@/lib/countries";
+import { MobileMenuButton } from "@/components/layout/app-shell";
 import type { Agency, AgencyPage } from "@/services/agencies.service";
 import { accountService, type ManagedKind, type Account, type AccountFilters, type AccountInput, type AccountPage } from "@/services/users.service";
 import styles from "./account-management.module.css";
@@ -51,7 +52,7 @@ export function AccountManagementPage({ kind }: { kind: ManagedKind }) {
   const selectedAgency = agencies.find(a=>a.id===form.agency);
   const pages=Math.max(1,Math.ceil((data?.count||0)/20));
   return <section className={styles.page} aria-labelledby="accounts-title">
-    <div className={styles.heading}><div><h1 id="accounts-title">{title}</h1><p>Gérez les comptes et leur accès.</p></div><button className={styles.primary} onClick={e=>openCreate(e.currentTarget)}>Ajouter un {singular}</button></div>
+    <div className={styles.heading}><MobileMenuButton /><div><h1 id="accounts-title">{title}</h1><p>Gérez les comptes et leur accès.</p></div><button className={styles.primary} onClick={e=>openCreate(e.currentTarget)}>Ajouter un {singular}</button></div>
     <form className={styles.filters} onSubmit={e=>{e.preventDefault();changeFilters({search:search.trim()});}}><label>{isAgent ? "Recherche par nom ou e-mail" : "Recherche par nom, e-mail ou téléphone"}<input type="search" value={search} onChange={e=>setSearch(e.target.value)}/></label>{isAgent&&<label>Agence<select value={filters.agency} onChange={e=>changeFilters({agency:e.target.value})}><option value="">Toutes</option>{agencies.map(a=><option key={a.id} value={a.id}>{a.name} · {countryName(a.country)}</option>)}</select></label>}{isAgent&&<label>Agence partenaire<select value={filters.agency_is_partner} onChange={e=>changeFilters({agency_is_partner:e.target.value})}><option value="">Tous</option><option value="true">Oui</option><option value="false">Non</option></select></label>}<label>Compte<select value={filters.is_active} onChange={e=>changeFilters({is_active:e.target.value})}><option value="">Tous</option><option value="true">Actif</option><option value="false">Inactif</option></select></label><button type="submit">Rechercher</button><button type="button" onClick={()=>{setSearch("");setLoading(true);setFilters(initial);}}>Effacer</button></form>
     {agencyError&&<p role="alert" className={styles.warning}>Agences indisponibles : {agencyError}</p>}
     {listError&&<p role="alert" className={styles.feedback}>{listError} <button onClick={reload}>Réessayer</button></p>}

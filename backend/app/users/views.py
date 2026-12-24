@@ -27,6 +27,8 @@ def user_data(user):
     return {"id": user.pk, "email": user.email, "name": user.get_full_name() or user.email,
             "role": user.role,
             "agency_name": user.agency.name if user.role == "AGENT" and user.agency_id else None,
+            "agency_city": user.agency.city if user.role == "AGENT" and user.agency_id else None,
+            "agency_country": user.agency.country if user.role == "AGENT" and user.agency_id else None,
             "agency_is_partner": user.agency.is_partner if user.role == "AGENT" and user.agency_id else None}
 
 

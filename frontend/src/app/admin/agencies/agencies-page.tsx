@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEve
 import { ApiError } from "@/lib/api-client";
 import { countryName } from "@/lib/countries";
 import { CountrySelect } from "@/components/admin/country-select";
+import { MobileMenuButton } from "@/components/layout/app-shell";
 import { agenciesService, type Agency, type AgencyFilters, type AgencyInput, type AgencyPage } from "@/services/agencies.service";
 import styles from "./agencies.module.css";
 
@@ -201,7 +202,7 @@ export function AgenciesPage() {
     : "Agence …";
 
   return <section className={styles.page} aria-labelledby="page-title">
-    <div className={styles.heading}><div><h1 id="page-title">Agences</h1><p>Gérez les agences et leur accès.</p></div><button className={styles.primary} onClick={event => openCreate(event.currentTarget)}>Ajouter une agence</button></div>
+    <div className={styles.heading}><MobileMenuButton /><div><h1 id="page-title">Agences</h1><p>Gérez les agences et leur accès.</p></div><button className={styles.primary} onClick={event => openCreate(event.currentTarget)}>Ajouter une agence</button></div>
     {notice && <p className={styles.notice} role="status">{notice}</p>}
     <form className={styles.filters} onSubmit={event => { event.preventDefault(); changeFilters({ search: search.trim() }); }}>
       <label>Recherche par nom ou ville<input type="search" value={search} onChange={event => setSearch(event.target.value)} /></label>

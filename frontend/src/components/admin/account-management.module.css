@@ -30,6 +30,12 @@
 .drawerHead h2 { margin:0; font-size:1.25rem; }
 .body { overflow-y:auto; flex:1; padding:1.25rem 1.5rem; }
 .form { display:grid; gap:1rem; }
+.inheritedLocation { display:grid; gap:.5rem; padding-top:1rem; border-top:1px solid var(--border); }
+.inheritedLocation p { margin:0; font-size:.875rem; font-weight:600; }
+.inheritedLocation dl { display:grid; gap:.75rem; margin:0; }
+.inheritedLocation dl div { display:grid; gap:.2rem; }
+.inheritedLocation dt { color:var(--muted); font-size:.875rem; }
+.inheritedLocation dd { margin:0; font-size:1rem; }
 .form .check { display:flex; align-items:center; gap:.65rem; }
 .form .check input { width:1.2rem; height:1.2rem; }
 .section { border-top:1px solid var(--border); padding-top:1rem; margin-top:1.25rem; display:grid; gap:.75rem; }

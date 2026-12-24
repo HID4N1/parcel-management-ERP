@@ -84,11 +84,11 @@ Align amounts to the end of columns and include currency. Show weight units. Use
 
 Application shell
 
-Use a persistent desktop sidebar and compact top bar. Start with a 240px sidebar and a 56–64px top bar, adjusting to the existing architecture. Use a navy sidebar, approved logo and legible light text. Show the current destination through text weight and a restrained background, plus aria-current; avoid a colored left border.
+Use a sidebar-only application shell across Admin, Agent and Driver. On desktop, keep the 240px navy sidebar visible for the full viewport height, with ColisDex branding at the top, agency context directly below it where applicable, role-based navigation in the independently scrolling middle, and the user's name, role and a visible red logout button at the bottom. Do not display the user's email in the sidebar. Keep account controls reachable while navigation scrolls. There is no top bar or reserved header spacing; the white main work area begins at the top of the available space. Show the current destination through text weight and a restrained background, plus aria-current; avoid a colored left border.
 
 Keep the main work area white. Show the user menu and agency context where relevant. Do not expose unavailable modules as working navigation items. Navigation follows role permissions; backend authorization still applies to every request.
 
-On mobile, replace the persistent sidebar with an accessible navigation drawer. Include keyboard support, Escape handling, focus trapping and focus restoration. Keep frequent actions reachable without covering content.
+On mobile, use the same sidebar content in an accessible navigation drawer. Place a compact menu button in each page's heading area without covering the title or primary action. Do not add a full-width shell header. Include keyboard support, Escape handling, focus trapping and focus restoration. Keep account controls reachable while navigation scrolls.
 
 Use one H1 per page. Page headers contain the title, optional short explanation and one primary action. Place search and filters near the records they affect. Use breadcrumbs only when hierarchy helps users return from a detail page.
 

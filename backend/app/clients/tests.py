@@ -27,6 +27,7 @@ class ClientApiTests(APITestCase):
         self.assertEqual(created.data["last_name"], "Ben Ali")
         self.assertEqual(created.data["phone"], "+33612345678")
         self.assertEqual(created.data["identity_number"], "AB-123 / Z")
+        self.assertEqual(created.data["city"], "Paris")
         self.assertEqual(created.data["country"], "FR")
         listing = self.client.get("/api/v1/clients/")
         self.assertNotIn("identity_number", listing.data["results"][0])
@@ -36,9 +37,34 @@ class ClientApiTests(APITestCase):
         self.assertEqual(self.client.get(f"/api/v1/clients/{pk}/").data["identity_number"], "AB-123 / Z")
         agent_created = self.create_client(first_name="Youssef", identity_number="", address="", city="", country="", created_by=self.admin.pk)
         self.assertEqual(agent_created.data["created_by"], self.agent.pk)
+        self.assertEqual(agent_created.data["city"], "Rabat")
+        self.assertEqual(agent_created.data["country"], "MA")
         self.assertEqual(self.client.get("/api/v1/clients/").data["count"], 2)
         self.client.force_authenticate(self.admin)
         self.assertEqual(self.client.get(f'/api/v1/clients/{agent_created.data["id"]}/').status_code, 200)
+
+    def test_agent_location_is_inherited_and_ignores_overrides(self):
+        self.client.force_authenticate(self.agent)
+        for location in ({}, {"city": "Paris", "country": "FR"}, {"city": "x" * 200, "country": "invalid"}):
+            with self.subTest(location=location):
+                payload = {key: value for key, value in self.payload.items() if key not in ("city", "country")}
+                response = self.client.post("/api/v1/clients/", {**payload, **location}, format="json")
+                self.assertEqual(response.status_code, 201, response.data)
+                self.assertEqual((response.data["city"], response.data["country"]), ("Rabat", "MA"))
+                saved = Client.objects.get(pk=response.data["id"])
+                self.assertEqual((saved.city, saved.country), ("Rabat", "MA"))
+
+    def test_existing_client_location_is_preserved_after_agency_changes(self):
+        admin_client = self.create_client().data["id"]
+        self.client.force_authenticate(self.agent)
+        agent_client = self.create_client(first_name="Amine").data["id"]
+        self.agency.city = "Fès"
+        self.agency.country = "TN"
+        self.agency.save()
+        self.assertEqual((Client.objects.get(pk=admin_client).city, Client.objects.get(pk=admin_client).country), ("Paris", "FR"))
+        self.assertEqual((Client.objects.get(pk=agent_client).city, Client.objects.get(pk=agent_client).country), ("Rabat", "MA"))
+        later = self.create_client(first_name="Nadia")
+        self.assertEqual((later.data["city"], later.data["country"]), ("Fès", "TN"))
 
     def test_admin_only_edit_and_no_delete(self):
         pk = self.create_client().data["id"]

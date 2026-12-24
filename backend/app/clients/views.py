@@ -42,7 +42,9 @@ class ClientListCreateView(generics.ListCreateAPIView):
         return queryset
 
     def perform_create(self, serializer):
-        serializer.save(created_by=self.request.user)
+        user = self.request.user
+        location = {"city": user.agency.city, "country": user.agency.country} if user.role == "AGENT" else {}
+        serializer.save(created_by=user, **location)
 
 
 class ClientDetailView(generics.RetrieveUpdateAPIView):

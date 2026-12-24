@@ -7,6 +7,14 @@ from .models import Client, normalize_phone, normalize_space
 
 
 class ClientSerializer(serializers.ModelSerializer):
+    def get_fields(self):
+        fields = super().get_fields()
+        request = self.context.get("request")
+        if request and request.method == "POST" and request.user.role == "AGENT":
+            fields["city"].read_only = True
+            fields["country"].read_only = True
+        return fields
+
     class Meta:
         model = Client
         fields = ("id", "first_name", "last_name", "phone", "identity_number", "address", "city", "country", "created_at", "updated_at", "created_by")

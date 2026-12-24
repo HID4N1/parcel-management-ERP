@@ -12,12 +12,13 @@ export function safeDestination(value: string | null, role: User["role"]) {
   return value.startsWith(root) ? value : dashboard(role);
 }
 
-type AuthContextValue = { user: User | null; loading: boolean; accessError: string | null; login: (email: string, password: string, next?: string | null) => Promise<void>; clearSession: () => void; logout: () => Promise<void> };
+type AuthContextValue = { user: User | null; loading: boolean; accessError: string | null; logoutRevision: number; login: (email: string, password: string, next?: string | null) => Promise<void>; clearSession: () => void; logout: () => Promise<void> };
 const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [accessError, setAccessError] = useState<string | null>(null);
+  const [logoutRevision, setLogoutRevision] = useState(0);
   const sessionVersion = useRef(0);
   const router = useRouter();
   useEffect(() => {
@@ -39,9 +40,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [router]);
   const clearSession = useCallback(() => { sessionVersion.current += 1; setUser(null); setAccessError(null); setLoading(false); }, []);
   const logout = useCallback(async () => {
-    try { await authService.logout(); } finally { setUser(null); setAccessError(null); router.replace(routes.login); }
+    try { await authService.logout(); } finally { setUser(null); setAccessError(null); setLogoutRevision(value => value + 1); router.replace(routes.login); }
   }, [router]);
-  return <AuthContext.Provider value={{ user, loading, accessError, login, clearSession, logout }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, loading, accessError, logoutRevision, login, clearSession, logout }}>{children}</AuthContext.Provider>;
 }
 export function useAuth() {
   const context = useContext(AuthContext);

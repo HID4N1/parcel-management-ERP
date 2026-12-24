@@ -1,10 +1,9 @@
 "use client";
-import { useState } from "react";
 import { useAuth } from "@/context/auth-context";
+import { MobileMenuButton } from "./app-shell";
 
 export function Dashboard({ title }: { title: string }) {
-  const { user, logout } = useAuth();
-  const [busy, setBusy] = useState(false);
+  const { user } = useAuth();
   if (!user) return null;
-  return <section className="dashboard"><h1>{title}</h1><p>{user.name}</p><p>{user.email}</p>{user.role === "AGENT" && user.agency_name && <p>Agence : {user.agency_name}</p>}<p>Votre tableau de bord est prêt.</p><button disabled={busy} onClick={async () => { setBusy(true); await logout(); }}>Se déconnecter</button></section>;
+  return <section className="dashboard"><div className="page-heading"><MobileMenuButton /><h1>{title}</h1></div><p>{user.name}</p><p>{user.email}</p>{user.role === "AGENT" && user.agency_name && <p>Agence : {user.agency_name}</p>}<p>Votre tableau de bord est prêt.</p></section>;
 }

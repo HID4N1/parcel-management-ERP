@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { ApiError } from "@/lib/api-client";
+import { authService } from "@/services/auth.service";
 import { countryName } from "@/lib/countries";
 import { CountrySelect } from "@/components/admin/country-select";
+import { MobileMenuButton } from "@/components/layout/app-shell";
 import { clientsService, type Client, type ClientInput, type ClientPage, type ClientSummary } from "@/services/clients.service";
 import styles from "../admin/account-management.module.css";
 
@@ -22,9 +24,10 @@ export function ClientsPage({ canEdit }: { canEdit: boolean }) {
   const [mode, setMode] = useState<"create" | "detail" | null>(null), [detail, setDetail] = useState<Client | null>(null), [selectedId, setSelectedId] = useState<number | null>(null), [detailLoading, setDetailLoading] = useState(false), [detailError, setDetailError] = useState("");
   const [form, setForm] = useState<ClientInput>(empty), [errors, setErrors] = useState<Record<string, string>>({}), [saveError, setSaveError] = useState(""), [saving, setSaving] = useState(false), [panelNotice, setPanelNotice] = useState("");
   const [duplicates, setDuplicates] = useState<ClientSummary[]>([]), [checkedDraft, setCheckedDraft] = useState("");
+  const [locationStatus, setLocationStatus] = useState<"idle" | "loading" | "ready" | "error">("idle"), [locationError, setLocationError] = useState("");
   const previousFocus = useRef<HTMLElement | null>(null), panelRef = useRef<HTMLElement>(null), closeRef = useRef<HTMLButtonElement>(null), requestId = useRef(0);
   const reload = () => setRevision(value => value + 1);
-  const dirty = mode === "create" ? JSON.stringify(form) !== JSON.stringify(empty) : canEdit && !!detail && JSON.stringify(form) !== JSON.stringify(fromClient(detail));
+  const dirty = mode === "create" ? JSON.stringify(canEdit ? form : { ...form, city: "", country: "" }) !== JSON.stringify(empty) : canEdit && !!detail && JSON.stringify(form) !== JSON.stringify(fromClient(detail));
   function close() {
     if (saving) return;
     if (dirty && !window.confirm("Fermer sans enregistrer vos modifications ?")) return;
@@ -54,6 +57,24 @@ export function ClientsPage({ canEdit }: { canEdit: boolean }) {
   });
   function openCreate(trigger: HTMLElement) {
     previousFocus.current = trigger; setMode("create"); setDetail(null); setSelectedId(null); setForm({ ...empty }); setErrors({}); setSaveError(""); setPanelNotice(""); setDuplicates([]); setCheckedDraft("");
+    if (!canEdit) void loadAgencyLocation(++requestId.current);
+  }
+  async function loadAgencyLocation(current: number) {
+    setLocationStatus("loading"); setLocationError("");
+    try {
+      const { user } = await authService.me();
+      if (current !== requestId.current) return;
+      if (user.role !== "AGENT" || !user.agency_name) throw new Error("Aucune agence n’est affectée à votre compte.");
+      const city = user.agency_city?.trim();
+      const country = user.agency_country?.trim().toUpperCase();
+      if (!city || !country || countryName(country) === "—") throw new Error("La ville ou le pays de votre agence est manquant. Contactez un administrateur.");
+      setForm(value => ({ ...value, city, country }));
+      setLocationStatus("ready");
+    } catch (error) {
+      if (current !== requestId.current) return;
+      setLocationError(error instanceof ApiError ? message(error) : error instanceof Error ? error.message : message(error));
+      setLocationStatus("error");
+    }
   }
   async function openDetail(id: number, trigger: HTMLElement) {
     previousFocus.current = trigger; setMode("detail"); setSelectedId(id); setDetail(null); setDetailLoading(true); setDetailError(""); setSaveError(""); setErrors({}); setPanelNotice(""); setDuplicates([]);
@@ -69,7 +90,7 @@ export function ClientsPage({ canEdit }: { canEdit: boolean }) {
   }
   function update(field: keyof ClientInput, value: string) { setForm(current => ({ ...current, [field]: value })); setCheckedDraft(""); setDuplicates([]); }
   async function submit(event: FormEvent) {
-    event.preventDefault(); if (saving || (mode === "detail" && (!canEdit || !detail))) return;
+    event.preventDefault(); if (saving || (mode === "create" && !canEdit && locationStatus !== "ready") || (mode === "detail" && (!canEdit || !detail))) return;
     setErrors({}); setSaveError(""); const input = clean(form); const local: Record<string, string> = {};
     if (!input.first_name) local.first_name = "Prénom obligatoire.";
     if (!input.last_name) local.last_name = "Nom obligatoire.";
@@ -84,7 +105,10 @@ export function ClientsPage({ canEdit }: { canEdit: boolean }) {
           setCheckedDraft(fingerprint); setDuplicates(found.results);
           if (found.results.length) return;
         }
-        await clientsService.create(input);
+        await clientsService.create(canEdit ? input : {
+          first_name: input.first_name, last_name: input.last_name, phone: input.phone,
+          identity_number: input.identity_number, address: input.address,
+        });
         setNotice("Client créé."); closeAfterSave(); reload();
       } else if (detail) {
         const updated = await clientsService.update(detail.id, input);
@@ -96,7 +120,7 @@ export function ClientsPage({ canEdit }: { canEdit: boolean }) {
   function closeAfterSave() { requestId.current++; setMode(null); setDetail(null); setDuplicates([]); requestAnimationFrame(() => previousFocus.current?.focus()); }
   const pages = Math.max(1, Math.ceil((data?.count || 0) / 20));
   return <section className={styles.page} aria-labelledby="clients-title">
-    <div className={styles.heading}><div><h1 id="clients-title">Clients</h1><p>Consultez les coordonnées des clients.</p></div><button className={styles.primary} onClick={event => openCreate(event.currentTarget)}>Ajouter un client</button></div>
+    <div className={styles.heading}><MobileMenuButton /><div><h1 id="clients-title">Clients</h1><p>Consultez les coordonnées des clients.</p></div><button className={styles.primary} onClick={event => openCreate(event.currentTarget)}>Ajouter un client</button></div>
     {notice && <p role="status" className={styles.success}>{notice}</p>}
     <form className={styles.filters} onSubmit={event => { event.preventDefault(); setLoading(true); setPage(1); setQuery(search.trim()); }}><label>Recherche par nom, téléphone ou identité<input type="search" value={search} onChange={event => setSearch(event.target.value)} /></label><button type="submit">Rechercher</button>{(query || search) && <button type="button" onClick={() => { setSearch(""); setQuery(""); setPage(1); setLoading(true); }}>Effacer</button>}</form>
     {listError && <p role="alert" className={styles.feedback}>{listError} <button onClick={reload}>Réessayer</button></p>}
@@ -106,11 +130,11 @@ export function ClientsPage({ canEdit }: { canEdit: boolean }) {
     {mode && <div className={styles.backdrop} onMouseDown={event => { if (event.target === event.currentTarget) close(); }}><aside ref={panelRef} className={styles.drawer} role="dialog" aria-modal="true" aria-labelledby="client-panel-title"><div className={styles.drawerHead}><h2 id="client-panel-title">{mode === "create" ? "Ajouter un client" : detail ? `${detail.first_name} ${detail.last_name}` : "Détails du client"}</h2><button ref={closeRef} aria-label="Fermer" onClick={close}>×</button></div><div className={styles.body}>
       {detailLoading && <p role="status">Chargement du client…</p>}{detailError && <p role="alert" className={styles.error}>{detailError} <button onClick={() => { if (selectedId) void openDetail(selectedId, previousFocus.current || closeRef.current!); }}>Réessayer</button></p>}
       {(mode === "create" || detail) && <>{panelNotice && <p role="status" className={styles.success}>{panelNotice}</p>}<form id="client-form" className={styles.form} onSubmit={submit} noValidate>
-        {([["first_name", "Prénom"], ["last_name", "Nom"], ["phone", "Téléphone"], ["identity_number", "Numéro d’identité (facultatif)"], ["address", "Adresse (facultative)"], ["city", "Ville (facultative)"]] as const).map(([field, label]) => <label key={field}>{label}<input type={field === "phone" ? "tel" : "text"} value={form[field]} onChange={event => update(field, event.target.value)} readOnly={mode === "detail" && !canEdit} required={field === "first_name" || field === "last_name" || field === "phone"} maxLength={field === "address" ? 255 : field === "identity_number" ? 100 : field === "phone" ? 30 : 150} placeholder={field === "phone" ? "+212612345678" : undefined} aria-invalid={!!errors[field]} />{errors[field] && <span className={styles.error}>{errors[field]}</span>}</label>)}
-        <label>Pays (facultatif)<CountrySelect value={form.country} onChange={value => update("country", value)} disabled={mode === "detail" && !canEdit} invalid={!!errors.country} />{errors.country && <span className={styles.error}>{errors.country}</span>}</label>
+        {([["first_name", "Prénom"], ["last_name", "Nom"], ["phone", "Téléphone"], ["identity_number", "Numéro d’identité (facultatif)"], ["address", "Adresse (facultative)"]] as const).map(([field, label]) => <label key={field}>{label}<input type={field === "phone" ? "tel" : "text"} value={form[field]} onChange={event => update(field, event.target.value)} readOnly={mode === "detail" && !canEdit} required={field === "first_name" || field === "last_name" || field === "phone"} maxLength={field === "address" ? 255 : field === "identity_number" ? 100 : field === "phone" ? 30 : 150} placeholder={field === "phone" ? "+212612345678" : undefined} aria-invalid={!!errors[field]} />{errors[field] && <span className={styles.error}>{errors[field]}</span>}</label>)}
+        {mode === "create" && !canEdit ? <div className={styles.inheritedLocation}><p>Localisation de votre agence</p>{locationStatus === "loading" && <p role="status">Chargement de la localisation…</p>}{locationStatus === "error" && <p role="alert" className={styles.error}>{locationError} <button type="button" onClick={() => void loadAgencyLocation(++requestId.current)}>Réessayer</button></p>}{locationStatus === "ready" && <dl><div><dt>Ville</dt><dd>{form.city}</dd></div><div><dt>Pays</dt><dd>{countryName(form.country)}</dd></div></dl>}</div> : <><label>Ville (facultative)<input type="text" value={form.city} onChange={event => update("city", event.target.value)} readOnly={!canEdit} maxLength={150} aria-invalid={!!errors.city} />{errors.city && <span className={styles.error}>{errors.city}</span>}</label><label>Pays (facultatif)<CountrySelect value={form.country} onChange={value => update("country", value)} disabled={!canEdit} invalid={!!errors.country} />{errors.country && <span className={styles.error}>{errors.country}</span>}</label></>}
         {duplicates.length > 0 && mode === "create" && <div className={styles.warning} role="status"><strong>Clients potentiellement déjà enregistrés</strong><p>Vérifiez ces fiches avant de créer un autre client.</p>{duplicates.map(match => <p key={match.id}><button type="button" onClick={event => { if (window.confirm("Ouvrir ce client et abandonner la saisie actuelle ?")) void openDetail(match.id, previousFocus.current || event.currentTarget); }}>{match.first_name} {match.last_name} · {match.phone}</button></p>)}<p>Si ce client est différent, confirmez la création ci-dessous.</p></div>}
         {saveError && <p role="alert" className={styles.error}>{saveError}</p>}
       </form></>}
-    </div>{(mode === "create" || detail) && <div className={styles.footer}><button onClick={close}>{mode === "create" || canEdit ? "Annuler" : "Fermer"}</button>{(mode === "create" || canEdit) && <button className={styles.primary} form="client-form" type="submit" disabled={saving}>{saving ? "Enregistrement…" : mode === "create" ? duplicates.length ? "Créer quand même" : "Créer le client" : "Enregistrer les modifications"}</button>}</div>}</aside></div>}
+    </div>{(mode === "create" || detail) && <div className={styles.footer}><button onClick={close}>{mode === "create" || canEdit ? "Annuler" : "Fermer"}</button>{(mode === "create" || canEdit) && <button className={styles.primary} form="client-form" type="submit" disabled={saving || (mode === "create" && !canEdit && locationStatus !== "ready")}>{saving ? "Enregistrement…" : mode === "create" ? duplicates.length ? "Créer quand même" : "Créer le client" : "Enregistrer les modifications"}</button>}</div>}</aside></div>}
   </section>;
 }

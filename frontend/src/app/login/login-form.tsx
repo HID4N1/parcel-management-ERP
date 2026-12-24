@@ -9,6 +9,11 @@ import { AuthShell, authStyles as styles } from "@/components/auth-shell";
 import { PasswordField } from "@/components/password-field";
 
 export function LoginForm() {
+  const { logoutRevision } = useAuth();
+  return <LoginFormContent key={logoutRevision} />;
+}
+
+function LoginFormContent() {
   const { user, loading, login } = useAuth();
   const router = useRouter();
   const params = useSearchParams();
