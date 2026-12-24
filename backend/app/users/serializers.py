@@ -37,8 +37,8 @@ class AccountSerializer(serializers.ModelSerializer):
 
     def validate_phone(self, value):
         value = value.strip()
-        if value and not re.fullmatch(r"\+[1-9]\d{6,14}", value):
-            raise serializers.ValidationError("Entrez un numéro international, par exemple +212612345678.")
+        if value and not (re.fullmatch(r"\+[1-9]\d{6,14}", value) or re.fullmatch(r"0[567]\d{8}", value)):
+            raise serializers.ValidationError("Entrez un numéro marocain (05, 06 ou 07) ou international, par exemple +212612345678.")
         return value
 
     def validate(self, attrs):

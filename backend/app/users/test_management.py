@@ -73,6 +73,24 @@ class ManagementTests(APITestCase):
         self.assertIsNone(response.data["agency"])
         self.assertIsNone(response.data["agency_is_partner"])
 
+    def test_agent_phone_accepts_moroccan_mobile_prefixes(self):
+        self.client.force_authenticate(user=self.admin)
+        for prefix in ("05", "06", "07"):
+            phone = f"{prefix}12345678"
+            response = self.client.post("/api/v1/agents/", {
+                **{key: value for key, value in self.payload.items() if key != "role"},
+                "email": f"agent-{prefix}@example.test", "phone": phone,
+            }, format="json")
+            self.assertEqual(response.status_code, 201, response.data)
+            self.assertEqual(response.data["phone"], phone)
+
+        invalid = self.client.post("/api/v1/agents/", {
+            **{key: value for key, value in self.payload.items() if key != "role"},
+            "email": "invalid@example.test", "phone": "061234567",
+        }, format="json")
+        self.assertEqual(invalid.status_code, 400)
+        self.assertIn("phone", invalid.data["error"]["details"])
+
     def test_activation_admin_safeguards_and_reset_link_permissions(self):
         self.client.force_authenticate(user=self.admin)
         self.assertEqual(self.client.post(f"/api/v1/users/{self.admin.pk}/activation/", {"is_active": False}, format="json").status_code, 400)

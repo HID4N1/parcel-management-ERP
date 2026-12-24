@@ -18,6 +18,12 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
   useEffect(() => { if (open) { openedOnce.current = true; close.current?.focus(); } else if (openedOnce.current) trigger.current?.focus(); }, [open]);
   useEffect(() => {
     if (!open) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previous; };
+  }, [open]);
+  useEffect(() => {
+    if (!open) return;
     function key(event: KeyboardEvent) {
       if (event.key === "Escape") { event.preventDefault(); setOpen(false); }
       if (event.key === "Tab") {
@@ -35,7 +41,7 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
       <a className="skip-link" href="#main-content">Aller au contenu</a>
       <div className="desktop-sidebar"><Sidebar role={role} /></div>
       <div className="app-shell-body">
-        <main id="main-content" className="main-content">{children}</main>
+        <main id="main-content" className="main-content" inert={open}>{children}</main>
       </div>
       {open && <div className="mobile-nav-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setOpen(false); }}><div ref={drawer} role="dialog" aria-modal="true" aria-label="Navigation" className="mobile-nav-drawer"><button ref={close} className="mobile-nav-close" onClick={() => setOpen(false)} aria-label="Fermer la navigation">×</button><Sidebar role={role} mobile onNavigate={() => setOpen(false)} /></div></div>}
     </div></MobileNavigation.Provider>
