@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Role } from "@/lib/routes";
 import { Sidebar } from "./sidebar";
+import { AppBreadcrumb } from "./app-breadcrumb";
 
 const MobileNavigation = createContext<{ open: (button: HTMLButtonElement) => void } | null>(null);
 
@@ -41,7 +42,7 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
       <a className="skip-link" href="#main-content">Aller au contenu</a>
       <div className="desktop-sidebar"><Sidebar role={role} /></div>
       <div className="app-shell-body">
-        <main id="main-content" className="main-content" inert={open}>{children}</main>
+        <main id="main-content" className="main-content" inert={open}><AppBreadcrumb />{children}</main>
       </div>
       {open && <div className="mobile-nav-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setOpen(false); }}><div ref={drawer} role="dialog" aria-modal="true" aria-label="Navigation" className="mobile-nav-drawer"><button ref={close} className="mobile-nav-close" onClick={() => setOpen(false)} aria-label="Fermer la navigation">×</button><Sidebar role={role} mobile onNavigate={() => setOpen(false)} /></div></div>}
     </div></MobileNavigation.Provider>

@@ -5,7 +5,6 @@ import { ApiError } from "@/lib/api-client";
 import { countryName } from "@/lib/countries";
 import { CountrySelect } from "@/components/admin/country-select";
 import { MobileMenuButton } from "@/components/layout/app-shell";
-import { AppBreadcrumb } from "@/components/layout/app-breadcrumb";
 import { agenciesService, type Agency, type AgencyFilters, type AgencyInput, type AgencyPage } from "@/services/agencies.service";
 import { StatusBadge, TableSkeleton } from "@/components/management/management-state";
 import styles from "@/components/management/management.module.css";
@@ -67,14 +66,22 @@ export function AgenciesPage() {
   const confirmRef = useRef<HTMLDivElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
   const detailRequest = useRef(0);
+  const latestSearch = useRef("");
 
   useEffect(() => {
     let current = true;
-    agenciesService.list(filters).then(result => { if (current) { setData(result); setError(""); } })
-      .catch(err => { if (current) setError(message(err)); })
-      .finally(() => { if (current) setLoading(false); });
+    agenciesService.list(filters).then(result => { if (current && latestSearch.current.trim() === filters.search) { setData(result); setError(""); } })
+      .catch(err => { if (current && latestSearch.current.trim() === filters.search) setError(message(err)); })
+      .finally(() => { if (current && latestSearch.current.trim() === filters.search) setLoading(false); });
     return () => { current = false; };
   }, [filters, revision]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const value = search.trim();
+      if (value !== filters.search) { setLoading(true); setFilters(current => ({ ...current, search: value, page: 1 })); }
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [search, filters.search]);
 
   const reload = useCallback(() => { setLoading(true); setRevision(value => value + 1); }, []);
   const dirty = panelMode === "create"
@@ -213,14 +220,13 @@ export function AgenciesPage() {
     : "Agence …";
 
   return <section className={styles.page} aria-labelledby="page-title">
-    <div className={styles.heading}><MobileMenuButton /><div><AppBreadcrumb /><h1 id="page-title">Agences</h1><p>Gérez les agences et leur accès.</p></div><button className={styles.primary} onClick={event => openCreate(event.currentTarget)}>Ajouter une agence</button></div>
+    <div className={styles.heading}><MobileMenuButton /><div><h1 id="page-title">Agences</h1><p>Gérez les agences et leur accès.</p></div><button className={styles.primary} onClick={event => openCreate(event.currentTarget)}>Ajouter une agence</button></div>
     {notice && <p className={styles.notice} role="status">{notice}</p>}
-    <form className={styles.filters} onSubmit={event => { event.preventDefault(); changeFilters({ search: search.trim() }); }}>
-      <label>Recherche par nom ou ville<input type="search" value={search} onChange={event => setSearch(event.target.value)} /></label>
+    <div className={styles.filters}>
+      <label>Recherche par nom ou ville<input type="search" value={search} onChange={event => { latestSearch.current = event.target.value; setSearch(event.target.value); }} /></label>
       <label>Agence partenaire<select value={filters.is_partner} onChange={event => changeFilters({ is_partner: event.target.value })}><option value="">Toutes</option><option value="true">Oui</option><option value="false">Non</option></select></label>
-      <button type="submit">Rechercher</button>
-      {(search || filters.is_partner) && <button type="button" onClick={() => { setSearch(""); changeFilters({ search: "", is_partner: "" }); }}>Effacer</button>}
-    </form>
+      {(search || filters.is_partner) && <button type="button" onClick={() => { latestSearch.current = ""; setSearch(""); changeFilters({ search: "", is_partner: "" }); }}>Effacer</button>}
+    </div>
     {error && <div className={styles.feedback} role="alert">{error} <button onClick={reload}>Réessayer</button></div>}
     {loading && (data ? <p className={styles.feedback} role="status">Actualisation…</p> : <TableSkeleton columns={["Nom", "Pays", "Ville", "Téléphone", "Hub", "Agence partenaire", "Statut"]} label="Chargement des agences" />)}
     {data && (data.results.length ? <div className={styles.tableWrap}><table><thead><tr><th>Nom</th><th>Pays</th><th>Ville</th><th>Téléphone</th><th>Hub</th><th>Agence partenaire</th><th>Statut</th></tr></thead><tbody>{data.results.map(agency => <tr key={agency.id} className={styles.selectableRow} onClick={event => rowClick(event, agency)}><th scope="row"><button id={`agency-name-${agency.id}`} className={styles.nameButton} onClick={event => { event.stopPropagation(); openDetail(agency.id, event.currentTarget); }}>{agency.name}</button></th><td>{countryName(agency.country)}</td><td>{agency.city || "—"}</td><td>{agency.phone || "—"}</td><td>{agency.is_hub ? "Oui" : "Non"}</td><td><StatusBadge label={agency.is_partner ? "Oui" : "Non"} /></td><td><StatusBadge label={agency.is_active ? "Active" : "Inactive"} tone={agency.is_active ? "active" : "neutral"} /></td></tr>)}</tbody></table></div> : !loading && <p className={styles.feedback} role="status">{(filters.search || filters.is_partner) ? "Aucune agence ne correspond aux filtres." : "Aucune agence disponible."}</p>)}

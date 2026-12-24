@@ -6,7 +6,6 @@ import { authService } from "@/services/auth.service";
 import { countryName } from "@/lib/countries";
 import { CountrySelect } from "@/components/admin/country-select";
 import { MobileMenuButton } from "@/components/layout/app-shell";
-import { AppBreadcrumb } from "@/components/layout/app-breadcrumb";
 import { clientsService, type Client, type ClientInput, type ClientPage, type ClientSummary } from "@/services/clients.service";
 import { TableSkeleton } from "@/components/management/management-state";
 import styles from "@/components/management/management.module.css";
@@ -28,6 +27,7 @@ export function ClientsPage({ canEdit }: { canEdit: boolean }) {
   const [duplicates, setDuplicates] = useState<ClientSummary[]>([]), [checkedDraft, setCheckedDraft] = useState("");
   const [locationStatus, setLocationStatus] = useState<"idle" | "loading" | "ready" | "error">("idle"), [locationError, setLocationError] = useState("");
   const previousFocus = useRef<HTMLElement | null>(null), panelRef = useRef<HTMLDivElement>(null), closeRef = useRef<HTMLButtonElement>(null), requestId = useRef(0);
+  const latestSearch = useRef("");
   const reload = () => setRevision(value => value + 1);
   const dirty = mode === "create" ? JSON.stringify(canEdit ? form : { ...form, city: "", country: "" }) !== JSON.stringify(empty) : canEdit && !!detail && JSON.stringify(form) !== JSON.stringify(fromClient(detail));
   function close() {
@@ -39,9 +39,16 @@ export function ClientsPage({ canEdit }: { canEdit: boolean }) {
 
   useEffect(() => {
     let current = true;
-    clientsService.list(query, page).then(result => { if (current) { setData(result); setListError(""); } }).catch(error => { if (current) setListError(message(error)); }).finally(() => { if (current) setLoading(false); });
+    clientsService.list(query, page).then(result => { if (current && latestSearch.current.trim() === query) { setData(result); setListError(""); } }).catch(error => { if (current && latestSearch.current.trim() === query) setListError(message(error)); }).finally(() => { if (current && latestSearch.current.trim() === query) setLoading(false); });
     return () => { current = false; };
   }, [query, page, revision]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const value = search.trim();
+      if (value !== query) { setLoading(true); setPage(1); setQuery(value); }
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [search, query]);
   useEffect(() => { if (mode) closeRef.current?.focus(); }, [mode]);
   useEffect(() => {
     if (!mode) return;
@@ -122,9 +129,9 @@ export function ClientsPage({ canEdit }: { canEdit: boolean }) {
   function closeAfterSave() { requestId.current++; setMode(null); setDetail(null); setDuplicates([]); requestAnimationFrame(() => previousFocus.current?.focus()); }
   const pages = Math.max(1, Math.ceil((data?.count || 0) / 20));
   return <section className={styles.page} aria-labelledby="clients-title">
-    <div className={styles.heading}><MobileMenuButton /><div><AppBreadcrumb /><h1 id="clients-title">Clients</h1><p>Consultez les coordonnées des clients.</p></div><button className={styles.primary} onClick={event => openCreate(event.currentTarget)}>Ajouter un client</button></div>
+    <div className={styles.heading}><MobileMenuButton /><div><h1 id="clients-title">Clients</h1><p>Consultez les coordonnées des clients.</p></div><button className={styles.primary} onClick={event => openCreate(event.currentTarget)}>Ajouter un client</button></div>
     {notice && <p role="status" className={styles.success}>{notice}</p>}
-    <form className={styles.filters} onSubmit={event => { event.preventDefault(); setLoading(true); setPage(1); setQuery(search.trim()); }}><label>Recherche par nom, téléphone ou identité<input type="search" value={search} onChange={event => setSearch(event.target.value)} /></label><button type="submit">Rechercher</button>{(query || search) && <button type="button" onClick={() => { setSearch(""); setQuery(""); setPage(1); setLoading(true); }}>Effacer</button>}</form>
+    <div className={styles.filters}><label>Recherche par nom, téléphone ou identité<input type="search" value={search} onChange={event => { latestSearch.current = event.target.value; setSearch(event.target.value); }} /></label>{(query || search) && <button type="button" onClick={() => { latestSearch.current = ""; setSearch(""); if (query || page !== 1) { setQuery(""); setPage(1); setLoading(true); } }}>Effacer</button>}</div>
     {listError && <p role="alert" className={styles.feedback}>{listError} <button onClick={reload}>Réessayer</button></p>}
     {loading && (data ? <p role="status" className={styles.feedback}>Actualisation…</p> : <TableSkeleton columns={["Nom", "Téléphone", "Ville", "Pays"]} label="Chargement des clients" />)}
         {data && (data.results.length ? <div className={styles.tableWrap}><table><thead><tr><th>Nom</th><th>Téléphone</th><th>Ville</th><th>Pays</th></tr></thead><tbody>{data.results.map(client => <tr key={client.id} className={styles.row} onClick={event => rowClick(event, client)}><th scope="row"><button id={`client-name-${client.id}`} className={styles.name} onClick={event => { event.stopPropagation(); void openDetail(client.id, event.currentTarget); }}>{client.first_name} {client.last_name}</button></th><td>{client.phone}</td><td>{client.city || "—"}</td><td>{client.country ? countryName(client.country) : "—"}</td></tr>)}</tbody></table></div> : !loading && <p role="status" className={styles.feedback}>{query ? "Aucun client ne correspond à la recherche." : "Aucun client enregistré. Ajoutez un client pour commencer."}</p>)}
