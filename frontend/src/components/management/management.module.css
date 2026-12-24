@@ -22,6 +22,7 @@
 .filters input[aria-invalid=true], .form input[aria-invalid=true], .form select[aria-invalid=true], .form textarea[aria-invalid=true], .drawerForm input[aria-invalid=true], .drawerForm select[aria-invalid=true], .drawerForm textarea[aria-invalid=true] { border-color: var(--danger); }
 .tableWrap { min-width: 0; width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: .625rem; background: var(--surface); }
 .tableWrap table { width: 100%; min-width: 42rem; table-layout: auto; border-collapse: collapse; font-size: .875rem; }
+.vehicleTable table { min-width: 0; }
 .tableWrap th, .tableWrap td { padding: .75rem; border-bottom: 1px solid var(--border); text-align: start; vertical-align: middle; line-height: 1.45; overflow-wrap: anywhere; }
 .tableWrap th { font-weight: 600; }
 .tableWrap thead { background: var(--surface-muted); }
@@ -84,6 +85,7 @@
   .filters label:first-child { grid-column: 1 / -1; }
   .filters label { min-width: 0; }
   .tableWrap table { min-width: 40rem; }
+  .vehicleTable table { min-width: 0; }
   .drawer { width: 100%; }
 }
 @media (max-width: 380px) {

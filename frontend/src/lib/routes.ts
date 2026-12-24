@@ -11,6 +11,7 @@ export const routes = {
     agencies: "/admin/agencies",
     agents: "/admin/agents",
     drivers: "/admin/drivers",
+    vehicles: "/admin/vehicles",
     parcels: "/admin/parcels",
     trips: "/admin/trips",
   },
@@ -36,7 +37,7 @@ export const roleNavigation: Record<Role, NavigationGroup[]> = {
   admin: [
     { items: [{ href: routes.admin.dashboard, label: "Tableau de bord" }] },
     { label: "Opérations", items: [{ label: "Colis" }, { label: "Voyages" }] },
-    { label: "Gestion", items: [{ href: routes.admin.clients, label: "Clients" }, { href: routes.admin.agencies, label: "Agences" }, { href: routes.admin.agents, label: "Agents" }, { href: routes.admin.drivers, label: "Chauffeurs" }, { label: "Véhicules" }] },
+    { label: "Gestion", items: [{ href: routes.admin.clients, label: "Clients" }, { href: routes.admin.agencies, label: "Agences" }, { href: routes.admin.agents, label: "Agents" }, { href: routes.admin.drivers, label: "Chauffeurs" }, { href: routes.admin.vehicles, label: "Véhicules" }] },
     { label: "Finance", items: [{ label: "Paiements" }] },
     { label: "Configuration", items: [{ label: "Tarification" }] },
   ],

@@ -12,6 +12,7 @@ def health(request):
 
 from app.users.views import CsrfView, LoginView, MeView, RefreshView, LogoutView
 from app.agencies.views import AgencyListCreateView, AgencyDetailView, AgencyActivationView
+from app.transport.views import VehicleListCreateView, VehicleDetailView, VehicleActivationView
 from app.clients.views import ClientListCreateView, ClientDetailView, ClientDuplicateView
 from app.users.account_views import (AccountListCreateView, AccountDetailView, AccountActivationView,
     AccountResetView, PublicResetConfirmView, PublicResetCheckView, PublicResetRequestView,
@@ -19,6 +20,9 @@ from app.users.account_views import (AccountListCreateView, AccountDetailView, A
     DriverListCreateView, DriverDetailView, DriverActivationView, DriverResetView)
 
 urlpatterns = [
+    path("vehicles/", VehicleListCreateView.as_view(), name="vehicle-list"),
+    path("vehicles/<int:pk>/", VehicleDetailView.as_view(), name="vehicle-detail"),
+    path("vehicles/<int:pk>/activation/", VehicleActivationView.as_view(), name="vehicle-activation"),
     path("clients/", ClientListCreateView.as_view(), name="client-list"),
     path("clients/duplicates/", ClientDuplicateView.as_view(), name="client-duplicates"),
     path("clients/<int:pk>/", ClientDetailView.as_view(), name="client-detail"),
