@@ -14,6 +14,7 @@ class Agency(models.Model):
     address = models.CharField(max_length=255)
     phone = models.CharField(max_length=30)
     is_hub = models.BooleanField(default=False)
+    is_partner = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

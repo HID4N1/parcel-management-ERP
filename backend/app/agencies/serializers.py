@@ -7,7 +7,7 @@ from .models import Agency
 class AgencySerializer(serializers.ModelSerializer):
     class Meta:
         model = Agency
-        fields = ("id", "name", "country", "city", "address", "phone", "is_hub", "lat", "long", "is_active", "created_at", "updated_at")
+        fields = ("id", "name", "country", "city", "address", "phone", "is_hub", "is_partner", "lat", "long", "is_active", "created_at", "updated_at")
         read_only_fields = ("id", "name", "is_active", "created_at", "updated_at")
 
     def validate(self, attrs):

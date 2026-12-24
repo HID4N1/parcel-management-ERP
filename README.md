@@ -1,6 +1,6 @@
 # Karin Express ERP — authentication setup
 
-Django 6.1, DRF and SimpleJWT serve `/api/v1/`. Next.js proxies same-origin `/api/` requests to Django. Development uses the existing SQLite database; production uses PostgreSQL. No public registration or business APIs are exposed. Staff can create accounts in Django admin. `ADMIN`, `AGENT` and `DRIVER` are business roles; `is_staff` and `is_superuser` remain separate Django permissions. Agents belong to one agency, and an agency can have several agents. Deactivate accounts to preserve historical records.
+Django 6.1, DRF and SimpleJWT serve `/api/v1/`. Next.js proxies same-origin `/api/` requests to Django. Development uses the existing SQLite database; production uses PostgreSQL. There is no public registration. Administrators manage agents at `/admin/agents` and chauffeurs at `/admin/drivers`; `/admin/users` redirects to Agents. `ADMIN`, `AGENT` and `DRIVER` are business roles; `is_staff` and `is_superuser` remain separate Django permissions. Agents belong to one agency, and an agency can have several agents. Deactivate accounts to preserve historical records.
 
 ## Local setup
 
@@ -14,7 +14,7 @@ uv run python manage.py createsuperuser
 uv run python manage.py runserver
 ```
 
-`createsuperuser` creates the real initial administrator with the `ADMIN` business role and Django staff and superuser privileges. Use Django admin at `http://localhost:8000/admin/` to create or manage subsequent accounts. Set agency and partner status only for agents. Each production environment must create its own initial administrator; never use smoke accounts there.
+`createsuperuser` creates the real initial administrator with the `ADMIN` business role and Django staff and superuser privileges. Use `/admin/agents` or `/admin/drivers` in the ERP for subsequent agent and chauffeur accounts. Admin account management remains outside these two pages. New accounts have unusable passwords. The ERP displays a setup link to the administrator, who copies it and sends it to the account holder through a trusted channel. No email is sent by the ERP. Set `FRONTEND_BASE_URL` to an origin reachable by the recipient; a `localhost` link works only on the recipient's own machine. Each production environment must create its own initial administrator; never use smoke accounts there.
 
 In another terminal:
 
@@ -44,14 +44,27 @@ The smoke addresses are `smoke-admin@example.test`, `smoke-agent@example.test`, 
 | GET | `/api/v1/auth/me/` | Current user and agency name |
 | POST | `/api/v1/auth/refresh/` | Rotate refresh and access cookies |
 | POST | `/api/v1/auth/logout/` | Blacklist refresh and clear cookies |
+| POST | `/api/v1/auth/password-reset/confirm/` | Set a password using the administrator-provided token |
+| GET, POST | `/api/v1/users/` | Admin list/filter and create; creation returns `setup_link` |
+| GET, PATCH | `/api/v1/users/{id}/` | Admin retrieve and update |
+| POST | `/api/v1/users/{id}/activation/` | Admin activate/deactivate with `is_active` |
+| POST | `/api/v1/users/{id}/password-reset/` | Admin generate a reset link |
+| GET, POST | `/api/v1/agents/`, `/api/v1/drivers/` | Admin list/filter and create within a fixed role |
+| GET, PATCH | `/api/v1/agents/{id}/`, `/api/v1/drivers/{id}/` | Admin retrieve and update within a fixed role |
+| POST | `/api/v1/agents/{id}/activation/`, `/api/v1/drivers/{id}/activation/` | Admin activate/deactivate within a fixed role |
+| POST | `/api/v1/agents/{id}/password-reset/`, `/api/v1/drivers/{id}/password-reset/` | Admin generate a link within a fixed role |
+
+Partner status belongs to an agency (`Agency.is_partner`, default false); it grants no extra permissions. Agent responses expose the derived `agency_is_partner` context, and account endpoints reject partner-status writes. Agency creation, updates and the `is_partner` agency filter are Admin-controlled.
+
+The scoped lists reject a role filter and cannot retrieve another role's ID. Agents support `search`, `agency`, `agency_is_partner`, `is_active` and `page`; chauffeurs support `search` (including phone), `is_active` and `page`. Scoped creation assigns the role on the server, and scoped updates reject role changes. The general `/users/` API remains available for separate Admin account management. Results are ordered by last name, first name and ID, with 20 records per page. The `setup_link` appears only in Admin-only creation and reset responses, which carry `Cache-Control: no-store, private`; list and detail responses omit it. Copy the link before closing the drawer. Ask an administrator for another link if it was lost. A generated link remains valid until the password changes or Django's reset-token timeout expires; generating another link does not revoke an earlier one. Reset actions and password confirmation are throttled.
 
 JWTs are only in HttpOnly cookies scoped to `/api/`, with `SameSite=Lax`. Cookies are Secure in production. Unsafe requests require `X-CSRFToken` matching the readable Django `csrftoken` cookie, including login, refresh and logout. Access lasts five minutes; refresh lasts one day and rotates on use. Logout blacklists the refresh token, but a copied access token remains valid until its five-minute expiry. Changing an account password through Django admin invalidates its existing access and refresh tokens. The frontend retries an expired authenticated request once after a coordinated refresh.
 
-Authentication endpoints are throttled. Authorization and active account status are checked against the database, including after a role change. The frontend route guard only handles navigation; backend permissions `IsAdmin`, `IsAgent`, and `IsDriver` are ready for future APIs.
+Authentication endpoints are throttled. Authorization and active account status are checked against the database, including after a role change or deactivation. A password reset changes the password hash, invalidating existing access and refresh tokens. Logout still only blacklists its refresh token; a copied access token remains valid until its five-minute expiry. Existing Django admin sessions and any sessions outside the JWT cookie flow follow Django's own session behavior. The frontend route guard only handles navigation; backend permissions enforce API access.
 
 ## Production configuration
 
-Use `DJANGO_SETTINGS_MODULE=config.settings.production`, HTTPS and PostgreSQL. Set `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `POSTGRES_HOST`. Set `API_PROXY_TARGET` on the Next.js server to the internal Django URL. The proxy must replace client-supplied `X-Forwarded-Proto` and pass the real HTTPS state. Run `uv run python manage.py check --deploy`, `migrate`, and `collectstatic --noinput` with production settings before serving traffic. Configure the frontend and backend under the same public origin so cookies and CSRF work.
+Use `DJANGO_SETTINGS_MODULE=config.settings.production`, HTTPS and PostgreSQL. Set `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, and `FRONTEND_BASE_URL`. Set `FRONTEND_BASE_URL` to the public frontend origin so copied links work for recipients. Set `API_PROXY_TARGET` on the Next.js server to the internal Django URL. The proxy must replace client-supplied `X-Forwarded-Proto` and pass the real HTTPS state. Run `uv run python manage.py check --deploy`, `migrate`, and `collectstatic --noinput` with production settings before serving traffic. Configure the frontend and backend under the same public origin so cookies and CSRF work.
 
 ## Verification
 

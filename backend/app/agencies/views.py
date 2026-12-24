@@ -47,7 +47,7 @@ class AgencyListCreateView(AgencyQuerysetMixin, generics.ListCreateAPIView):
         country = params.get("country", "").strip().upper()
         if country:
             queryset = queryset.filter(country=country)
-        for key in ("is_hub", "is_active"):
+        for key in ("is_hub", "is_partner", "is_active"):
             if key in params:
                 value = params[key].lower()
                 if value not in ("true", "false"):

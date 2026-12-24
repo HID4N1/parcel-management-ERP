@@ -103,3 +103,19 @@ class AuthenticationTests(APITestCase):
         response = self.client.get("/api/v1/auth/me/")
         self.assertEqual(response.status_code, 200, response.data)
         self.assertEqual(response.data["user"]["role"], "DRIVER")
+
+    def test_password_reset_invalidates_existing_tokens(self):
+        from django.contrib.auth.tokens import default_token_generator
+        from django.utils.encoding import force_bytes
+        from django.utils.http import urlsafe_base64_encode
+
+        self.login("DRIVER")
+        user = self.users["DRIVER"]
+        uid = urlsafe_base64_encode(force_bytes(user.pk))
+        token = default_token_generator.make_token(user)
+        response = self.post("/api/v1/auth/password-reset/confirm/", {
+            "uid": uid, "token": token, "password": "FreshPass123!",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.client.get("/api/v1/auth/me/").status_code, 401)
+        self.assertEqual(self.post("/api/v1/auth/refresh/").status_code, 401)

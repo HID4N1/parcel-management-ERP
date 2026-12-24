@@ -39,7 +39,6 @@ class Command(BaseCommand):
             user, created = User.objects.get_or_create(email=email, defaults={"role": role, "first_name": f"Smoke {role.title()}", "agency": agency if role == "AGENT" else None})
             user.role = role
             user.agency = agency if role == "AGENT" else None
-            user.is_partner = False
             user.is_active = True
             user.set_password(passwords[role])
             user.full_clean()

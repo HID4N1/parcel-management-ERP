@@ -1,0 +1,50 @@
+.page { display:grid; gap:1.25rem; }
+.heading { display:flex; justify-content:space-between; align-items:start; gap:1rem; flex-wrap:wrap; }
+.heading h1 { font-size:1.75rem; margin:0; }
+.heading p { margin:.35rem 0 0; color:var(--muted); }
+.page button { min-height:2.75rem; padding:.55rem .85rem; border:1px solid var(--border); border-radius:.5rem; background:#fff; color:var(--foreground); font:inherit; cursor:pointer; }
+.page button:disabled { opacity:.55; cursor:wait; }
+.page .primary { background:var(--brand-orange,#c45123); border-color:var(--brand-orange,#c45123); color:white; font-weight:600; }
+.page .danger { background:#b91c1c; border-color:#b91c1c; color:white; }
+.page button:focus-visible, .page input:focus-visible, .page select:focus-visible { outline:3px solid #1d4ed8; outline-offset:2px; }
+.filters { display:flex; flex-wrap:wrap; align-items:end; gap:.75rem; padding:1rem; background:#f5f7fa; }
+.filters label,.form label { display:grid; gap:.35rem; font-size:.875rem; font-weight:600; }
+.filters label:first-child { flex:1 1 13rem; }
+.filters input,.filters select,.form input:not([type=checkbox]),.form select { min-height:2.75rem; width:100%; padding:.5rem .7rem; border:1px solid #7c8796; border-radius:.5rem; background:white; color:var(--foreground); font:inherit; }
+.tableWrap { overflow-x:auto; border:1px solid var(--border); border-radius:.5rem; }
+.tableWrap table { width:100%; border-collapse:collapse; min-width:42rem; font-size:.9rem; }
+.tableWrap th,.tableWrap td { padding:.85rem .75rem; border-bottom:1px solid var(--border); text-align:left; }
+.tableWrap thead { background:#f5f7fa; }
+.tableWrap tr:last-child>* { border-bottom:0; }
+.row { cursor:pointer; }
+.row:hover { background:#f5f7fa; }
+.page .name { padding:.2rem 0; min-height:2.5rem; border:0; background:none; text-decoration:underline; text-underline-offset:3px; font-weight:600; }
+.pagination,.actions { display:flex; gap:.75rem; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+.feedback,.success,.warning { padding:.85rem; margin:0; border-radius:.5rem; background:#f5f7fa; }
+.success { color:#166534; background:#f0fdf4; }
+.warning { color:#92400e; background:#fffbeb; }
+.error { color:#b91c1c; font-size:.85rem; }
+.backdrop { position:fixed; inset:0; z-index:20; display:flex; justify-content:flex-end; background:#0b1b3288; }
+.drawer { width:min(100%,34rem); height:100%; display:flex; flex-direction:column; background:white; box-shadow:-4px 0 18px #0b1b3222; }
+.drawerHead,.footer { padding:1rem 1.5rem; display:flex; justify-content:space-between; gap:1rem; align-items:center; border-bottom:1px solid var(--border); }
+.drawerHead h2 { margin:0; font-size:1.25rem; }
+.body { overflow-y:auto; flex:1; padding:1.25rem 1.5rem; }
+.form { display:grid; gap:1rem; }
+.form .check { display:flex; align-items:center; gap:.65rem; }
+.form .check input { width:1.2rem; height:1.2rem; }
+.section { border-top:1px solid var(--border); padding-top:1rem; margin-top:1.25rem; display:grid; gap:.75rem; }
+.footer { border-top:1px solid var(--border); border-bottom:0; justify-content:flex-end; padding-bottom:max(1rem,env(safe-area-inset-bottom)); }
+.confirmBackdrop { position:fixed; inset:0; z-index:30; display:grid; place-items:center; background:#0b1b3288; padding:1rem; }
+.confirm { width:min(100%,28rem); padding:1.5rem; border-radius:.75rem; background:white; }
+.confirm h2 { margin:0; font-size:1.2rem; }
+.confirm p { line-height:1.5; }
+@media(max-width:700px) { .filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); } .filters label:first-child { grid-column:1/-1; } .drawer { width:100%; } }
+@media(max-width:380px) { .filters { grid-template-columns:1fr; } }
+
+.skeleton { display:block; width:75%; height:1rem; border-radius:.25rem; background:#e5e9ee; }
+
+.linkBox { display:grid; gap:.5rem; padding:.85rem; background:#eff6ff; border-radius:.5rem; color:#0b1b32; }
+.linkBox label { font-size:.875rem; font-weight:600; }
+.linkBox input { width:100%; min-height:2.75rem; padding:.5rem .7rem; border:1px solid #7c8796; border-radius:.5rem; font:inherit; background:white; color:#0b1b32; }
+.linkBox p { margin:0; color:#166534; }
+.linkBox small { line-height:1.45; }

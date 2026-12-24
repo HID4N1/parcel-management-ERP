@@ -15,7 +15,7 @@ Build a practical ERP for parcel registration, labels, transport, reception, pay
 
 Retain the website's navy, white and burnt-orange identity, with compact operational layouts. Prioritize legibility, scanning, clear amounts and predictable interactions. Use available space for useful records rather than oversized headings or decoration.
 
-The business roles are ADMIN, AGENT and DRIVER. Partner status is an is_partner boolean on an agent account, not a separate role or dashboard. Each agent belongs to one agency; multiple agents may belong to an agency. A hub flag does not grant additional access unless a later business decision explicitly authorizes it.
+The business roles are ADMIN, AGENT and DRIVER. Partner status is an is_partner boolean on an agency. Agent screens may show derived agency partner context, labelled “Agence partenaire”. It grants no additional permissions. There is no separate partner role or dashboard. Each agent belongs to one agency; multiple agents may belong to an agency. A hub flag does not grant additional access unless a later business decision explicitly authorizes it.
 
 Design around the current MVP. Do not create commission screens, advanced analytics, public tracking or other deferred features without a request.
 

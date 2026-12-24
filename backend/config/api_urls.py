@@ -12,6 +12,10 @@ def health(request):
 
 from app.users.views import CsrfView, LoginView, MeView, RefreshView, LogoutView
 from app.agencies.views import AgencyListCreateView, AgencyDetailView, AgencyActivationView
+from app.users.account_views import (AccountListCreateView, AccountDetailView, AccountActivationView,
+    AccountResetView, PublicResetConfirmView,
+    AgentListCreateView, AgentDetailView, AgentActivationView, AgentResetView,
+    DriverListCreateView, DriverDetailView, DriverActivationView, DriverResetView)
 
 urlpatterns = [
     path("health/", health, name="api-health"),
@@ -20,6 +24,19 @@ urlpatterns = [
     path("auth/me/", MeView.as_view()),
     path("auth/refresh/", RefreshView.as_view()),
     path("auth/logout/", LogoutView.as_view()),
+    path("auth/password-reset/confirm/", PublicResetConfirmView.as_view()),
+    path("users/", AccountListCreateView.as_view()),
+    path("users/<int:pk>/", AccountDetailView.as_view()),
+    path("users/<int:pk>/activation/", AccountActivationView.as_view()),
+    path("users/<int:pk>/password-reset/", AccountResetView.as_view()),
+    path("agents/", AgentListCreateView.as_view()),
+    path("agents/<int:pk>/", AgentDetailView.as_view()),
+    path("agents/<int:pk>/activation/", AgentActivationView.as_view()),
+    path("agents/<int:pk>/password-reset/", AgentResetView.as_view()),
+    path("drivers/", DriverListCreateView.as_view()),
+    path("drivers/<int:pk>/", DriverDetailView.as_view()),
+    path("drivers/<int:pk>/activation/", DriverActivationView.as_view()),
+    path("drivers/<int:pk>/password-reset/", DriverResetView.as_view()),
     path("agencies/", AgencyListCreateView.as_view(), name="agency-list"),
     path("agencies/<int:pk>/", AgencyDetailView.as_view(), name="agency-detail"),
     path("agencies/<int:pk>/activation/", AgencyActivationView.as_view(), name="agency-activation"),

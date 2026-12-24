@@ -8,7 +8,7 @@ from .models import User
 class EmailUserCreationForm(AdminUserCreationForm):
     class Meta(AdminUserCreationForm.Meta):
         model = User
-        fields = ("email", "first_name", "last_name", "role", "agency", "is_partner")
+        fields = ("email", "first_name", "last_name", "role", "agency")
 
     def clean_agency(self):
         agency = self.cleaned_data.get("agency")
@@ -33,7 +33,7 @@ class UserAdmin(BaseUserAdmin):
     fieldsets = (
         (None, {"fields": ("email", "password")}),
         ("Personal info", {"fields": ("first_name", "last_name")}),
-        ("Assignment", {"fields": ("role", "agency", "is_partner")}),
+        ("Assignment", {"fields": ("role", "agency")}),
         (
             "Permissions",
             {"fields": ("is_active", "is_staff", "is_superuser", "groups", "user_permissions")},
@@ -47,16 +47,16 @@ class UserAdmin(BaseUserAdmin):
                 "classes": ("wide",),
                 "fields": (
                     "email", "usable_password", "password1", "password2",
-                    "first_name", "last_name", "role", "agency", "is_partner",
+                    "first_name", "last_name", "role", "agency",
                 ),
             },
         ),
     )
     list_display = (
         "email", "first_name", "last_name", "role", "agency",
-        "is_partner", "is_active", "is_staff",
+        "is_active", "is_staff",
     )
-    list_filter = ("role", "agency", "is_partner", "is_active", "is_staff")
+    list_filter = ("role", "agency", "is_active", "is_staff")
     search_fields = ("email", "first_name", "last_name", "agency__name")
     ordering = ("email",)
     autocomplete_fields = ("agency",)

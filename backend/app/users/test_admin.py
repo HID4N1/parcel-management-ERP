@@ -19,7 +19,7 @@ class UserAdminTests(TestCase):
         self.assertFalse(admin.site._registry[Agency].has_delete_permission(None))
         response = self.client.get(reverse("admin:users_user_add"))
         self.assertEqual(response.status_code, 200)
-        for field in ("role", "agency", "is_partner"):
+        for field in ("role", "agency"):
             self.assertIn(field, response.context["adminform"].form.fields)
 
     def test_admin_can_add_agency(self):
@@ -42,14 +42,13 @@ class UserAdminTests(TestCase):
                 "last_name": "Agent",
                 "role": User.Role.AGENT,
                 "agency": self.agency.pk,
-                "is_partner": "on",
                 "_save": "Save",
             },
         )
         self.assertEqual(response.status_code, 302)
         user = User.objects.get(email="agent@example.test")
         self.assertEqual(user.agency, self.agency)
-        self.assertTrue(user.is_partner)
+        self.assertFalse(user.agency.is_partner)
         self.assertTrue(user.check_password("StrongPass123!"))
 
     def test_admin_requires_agency_for_agent(self):

@@ -1,6 +1,6 @@
-import { OperationalPage } from "@/components/layout/operational-page";
 import { RoleGuard } from "@/components/layout/role-guard";
+import { AccountManagementPage } from "@/components/admin/account-management-page";
 
 export default function Page() {
-  return <RoleGuard role="admin"><OperationalPage title="Chauffeurs" description="Consultez les chauffeurs du réseau." /></RoleGuard>;
+  return <RoleGuard role="admin"><AccountManagementPage kind="drivers" /></RoleGuard>;
 }

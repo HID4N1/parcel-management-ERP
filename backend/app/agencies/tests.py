@@ -25,6 +25,7 @@ class AgencyApiTests(APITestCase):
         pk = response.data["id"]
         self.assertEqual(response.data["name"], "Agence Tangier")
         self.assertEqual(response.data["country"], "MA")
+        self.assertFalse(response.data["is_partner"])
         self.assertTrue(response.data["is_active"])
         response = self.client.patch(f"/api/v1/agencies/{pk}/", {"city": " Tetouan "}, format="json")
         self.assertEqual(response.status_code, 200, response.data)
@@ -179,3 +180,23 @@ class InactiveAgencySessionTests(APITestCase):
             self.assertEqual(self.client.post("/api/v1/auth/login/", {"email": agent.email, "password": "StrongPass123!"}, format="json", HTTP_X_CSRFTOKEN=token).status_code, 403)
         finally:
             LoginView.throttle_classes, RefreshView.throttle_classes = old
+
+
+class AgencyPartnerTests(APITestCase):
+    def setUp(self):
+        self.agency = Agency.objects.create(country="MA", city="Rabat", address="Rue", phone="+212612345678")
+        self.admin = User.objects.create_user("admin@partner.test", role="ADMIN")
+        self.agent = User.objects.create_user("agent@partner.test", role="AGENT", agency=self.agency)
+
+    def test_admin_updates_and_filters_partner_status(self):
+        self.client.force_authenticate(self.admin)
+        self.assertEqual(self.client.get("/api/v1/agencies/?is_partner=false").data["count"], 1)
+        self.assertEqual(self.client.get("/api/v1/agencies/?is_partner=maybe").status_code, 400)
+        updated = self.client.patch(f"/api/v1/agencies/{self.agency.pk}/", {"is_partner": True}, format="json")
+        self.assertEqual(updated.status_code, 200, updated.data)
+        self.assertTrue(updated.data["is_partner"])
+        self.assertEqual(self.client.get("/api/v1/agencies/?is_partner=true").data["count"], 1)
+        self.agent.refresh_from_db()
+        self.client.force_authenticate(self.agent)
+        self.assertTrue(self.client.get("/api/v1/auth/me/").data["user"]["agency_is_partner"])
+        self.assertEqual(self.client.patch(f"/api/v1/agencies/{self.agency.pk}/", {"is_partner": False}, format="json").status_code, 403)

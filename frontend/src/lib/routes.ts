@@ -7,6 +7,7 @@ export const routes = {
   admin: {
     dashboard: "/admin/dashboard",
     agencies: "/admin/agencies",
+    agents: "/admin/agents",
     drivers: "/admin/drivers",
     parcels: "/admin/parcels",
     trips: "/admin/trips",
@@ -32,6 +33,7 @@ export const roleNavigation: Record<Role, NavigationItem[]> = {
   admin: [
     { href: routes.admin.dashboard, label: "Tableau de bord" },
     { href: routes.admin.agencies, label: "Agences" },
+    { href: routes.admin.agents, label: "Agents" },
     { href: routes.admin.drivers, label: "Chauffeurs" },
     { href: routes.admin.parcels, label: "Colis" },
     { href: routes.admin.trips, label: "Trajets" },

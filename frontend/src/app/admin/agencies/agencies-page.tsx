@@ -7,12 +7,12 @@ import { agenciesService, type Agency, type AgencyFilters, type AgencyInput, typ
 import styles from "./agencies.module.css";
 
 type AgencyForm = Omit<AgencyInput, "lat" | "long"> & { lat: string; long: string };
-const emptyForm: AgencyForm = { country: "", city: "", address: "", phone: "", is_hub: false, lat: "", long: "" };
-const initialFilters: AgencyFilters = { search: "", page: 1 };
+const emptyForm: AgencyForm = { country: "", city: "", address: "", phone: "", is_hub: false, is_partner: false, lat: "", long: "" };
+const initialFilters: AgencyFilters = { search: "", is_partner: "", page: 1 };
 const message = (error: unknown) => error instanceof ApiError ? error.message : "Une erreur est survenue. Réessayez.";
 const formFromAgency = (agency: Agency): AgencyForm => ({
   country: agency.country, city: agency.city, address: agency.address, phone: agency.phone,
-  is_hub: agency.is_hub, lat: agency.lat ?? "", long: agency.long ?? "",
+  is_hub: agency.is_hub, is_partner: agency.is_partner, lat: agency.lat ?? "", long: agency.long ?? "",
 });
 
 function fieldErrors(error: unknown): Record<string, string> {
@@ -75,10 +75,10 @@ export function AgenciesPage() {
 
   const reload = useCallback(() => { setLoading(true); setRevision(value => value + 1); }, []);
   const dirty = panelMode === "create"
-    ? Boolean(form.city || countrySearch || form.address || form.phone || form.lat || form.long || form.is_hub)
+    ? Boolean(form.city || countrySearch || form.address || form.phone || form.lat || form.long || form.is_hub || form.is_partner)
     : panelMode === "detail" && detail ? (
       form.city !== detail.city || form.country !== detail.country || countrySearch !== countryName(detail.country)
-      || form.address !== detail.address || form.phone !== detail.phone || form.is_hub !== detail.is_hub
+      || form.address !== detail.address || form.phone !== detail.phone || form.is_hub !== detail.is_hub || form.is_partner !== detail.is_partner
       || form.lat !== (detail.lat ?? "") || form.long !== (detail.long ?? "")
     ) : false;
 
@@ -164,7 +164,7 @@ export function AgenciesPage() {
     const coordinates = coordinateErrors(lat, long);
     if (Object.keys(coordinates).length) { setErrors(coordinates); setFormError("Corrigez les coordonnées."); return; }
     const input: AgencyInput = {
-      city: form.city.trim(), country, address: form.address.trim(), phone: form.phone.trim(), is_hub: form.is_hub,
+      city: form.city.trim(), country, address: form.address.trim(), phone: form.phone.trim(), is_hub: form.is_hub, is_partner: form.is_partner,
       lat: lat || null, long: long || null,
     };
     setBusy(true);
@@ -206,12 +206,13 @@ export function AgenciesPage() {
     {notice && <p className={styles.notice} role="status">{notice}</p>}
     <form className={styles.filters} onSubmit={event => { event.preventDefault(); changeFilters({ search: search.trim() }); }}>
       <label>Recherche par nom ou ville<input type="search" value={search} onChange={event => setSearch(event.target.value)} /></label>
+      <label>Agence partenaire<select value={filters.is_partner} onChange={event => changeFilters({ is_partner: event.target.value })}><option value="">Toutes</option><option value="true">Oui</option><option value="false">Non</option></select></label>
       <button type="submit">Rechercher</button>
-      {search && <button type="button" onClick={() => { setSearch(""); changeFilters({ search: "" }); }}>Effacer</button>}
+      {(search || filters.is_partner) && <button type="button" onClick={() => { setSearch(""); changeFilters({ search: "", is_partner: "" }); }}>Effacer</button>}
     </form>
     {error && <div className={styles.feedback} role="alert">{error} <button onClick={reload}>Réessayer</button></div>}
     {loading && <p className={styles.feedback} role="status">Chargement des agences…</p>}
-    {data && (data.results.length ? <div className={styles.tableWrap}><table><thead><tr><th>Nom</th><th>Pays</th><th>Ville</th><th>Téléphone</th><th>Hub</th><th>Statut</th></tr></thead><tbody>{data.results.map(agency => <tr key={agency.id} className={styles.selectableRow} onClick={event => rowClick(event, agency)}><th scope="row"><button id={`agency-name-${agency.id}`} className={styles.nameButton} onClick={event => { event.stopPropagation(); openDetail(agency.id, event.currentTarget); }}>{agency.name}</button></th><td>{countryName(agency.country)}</td><td>{agency.city || "—"}</td><td>{agency.phone || "—"}</td><td>{agency.is_hub ? "Oui" : "Non"}</td><td>{agency.is_active ? "Active" : "Inactive"}</td></tr>)}</tbody></table></div> : !loading && <p className={styles.feedback} role="status">{filters.search ? "Aucune agence ne correspond à la recherche." : "Aucune agence disponible."}</p>)}
+    {data && (data.results.length ? <div className={styles.tableWrap}><table><thead><tr><th>Nom</th><th>Pays</th><th>Ville</th><th>Téléphone</th><th>Hub</th><th>Agence partenaire</th><th>Statut</th></tr></thead><tbody>{data.results.map(agency => <tr key={agency.id} className={styles.selectableRow} onClick={event => rowClick(event, agency)}><th scope="row"><button id={`agency-name-${agency.id}`} className={styles.nameButton} onClick={event => { event.stopPropagation(); openDetail(agency.id, event.currentTarget); }}>{agency.name}</button></th><td>{countryName(agency.country)}</td><td>{agency.city || "—"}</td><td>{agency.phone || "—"}</td><td>{agency.is_hub ? "Oui" : "Non"}</td><td>{agency.is_partner ? "Oui" : "Non"}</td><td>{agency.is_active ? "Active" : "Inactive"}</td></tr>)}</tbody></table></div> : !loading && <p className={styles.feedback} role="status">{(filters.search || filters.is_partner) ? "Aucune agence ne correspond aux filtres." : "Aucune agence disponible."}</p>)}
     {data && <nav className={styles.pagination} aria-label="Pagination des agences"><button disabled={loading || filters.page <= 1} onClick={() => { setLoading(true); setFilters(current => ({ ...current, page: current.page - 1 })); }}>Précédent</button><span>Page {filters.page} sur {totalPages} · {data.count} agence{data.count > 1 ? "s" : ""}</span><button disabled={loading || filters.page >= totalPages} onClick={() => { setLoading(true); setFilters(current => ({ ...current, page: current.page + 1 })); }}>Suivant</button></nav>}
 
     {panelMode && <div className={styles.backdrop} onMouseDown={event => { if (event.target === event.currentTarget) closePanel(); }}>
@@ -229,6 +230,7 @@ export function AgenciesPage() {
             <label>Adresse<input value={form.address} onChange={event => setForm(current => ({ ...current, address: event.target.value }))} maxLength={255} required aria-invalid={!!errors.address} />{errors.address && <small className={styles.fieldError}>{errors.address}</small>}</label>
             <label>Téléphone<input type="tel" value={form.phone} onChange={event => setForm(current => ({ ...current, phone: event.target.value }))} maxLength={30} placeholder="+212612345678" required aria-invalid={!!errors.phone} />{errors.phone && <small className={styles.fieldError}>{errors.phone}</small>}</label>
             <label className={styles.check}><input type="checkbox" checked={form.is_hub} onChange={event => setForm(current => ({ ...current, is_hub: event.target.checked }))} /> Hub</label>
+            <label className={styles.check}><input type="checkbox" checked={form.is_partner} onChange={event => setForm(current => ({ ...current, is_partner: event.target.checked }))} /> Agence partenaire</label>
             <div className={styles.coordinates}><label>Latitude (facultatif)<input type="text" inputMode="decimal" value={form.lat} onChange={event => setForm(current => ({ ...current, lat: event.target.value }))} placeholder="-6.123456" aria-invalid={!!errors.lat} />{errors.lat && <small className={styles.fieldError}>{errors.lat}</small>}</label><label>Longitude (facultatif)<input type="text" inputMode="decimal" value={form.long} onChange={event => setForm(current => ({ ...current, long: event.target.value }))} placeholder="-7.123456" aria-invalid={!!errors.long} />{errors.long && <small className={styles.fieldError}>{errors.long}</small>}</label></div>
             <small>Renseignez les deux coordonnées ou laissez les deux vides. Utilisez un point pour les décimales.</small>
             {formError && <p role="alert" className={styles.fieldError}>{formError}</p>}
