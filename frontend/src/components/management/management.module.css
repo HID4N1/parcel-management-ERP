@@ -35,6 +35,7 @@
 .badge { display: inline-block; max-width: 100%; padding: .2rem .55rem; border-radius: 999px; background: var(--surface-muted); color: var(--foreground); font-size: .75rem; font-weight: 600; line-height: 1.4; white-space: normal; }
 .badgeActive { background: var(--success-surface); color: var(--success); }
 .badgeWarning { background: var(--warning-surface); color: var(--warning); }
+.badgeDanger { background: var(--danger-surface); color: var(--danger); }
 .pagination, .actions, .formActions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem; }
 .pagination { font-size: .875rem; color: var(--muted); }
 .pagination > span { text-align: center; }

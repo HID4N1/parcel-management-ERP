@@ -1,7 +1,7 @@
 import styles from "./management.module.css";
 
-export function StatusBadge({ label, tone = "neutral" }: { label: string; tone?: "neutral" | "active" | "warning" }) {
-  return <span className={`${styles.badge} ${tone === "active" ? styles.badgeActive : tone === "warning" ? styles.badgeWarning : ""}`}>{label}</span>;
+export function StatusBadge({ label, tone = "neutral" }: { label: string; tone?: "neutral" | "active" | "warning" | "danger" }) {
+  return <span className={`${styles.badge} ${tone === "active" ? styles.badgeActive : tone === "warning" ? styles.badgeWarning : tone === "danger" ? styles.badgeDanger : ""}`}>{label}</span>;
 }
 
 export function TableSkeleton({ columns, label }: { columns: string[]; label: string }) {
