@@ -48,3 +48,21 @@
 .confirm p { line-height: 1.5; }
 @media (max-width: 700px) { .filters { display: grid; grid-template-columns: 1fr 1fr; } .filters label:first-child { grid-column: 1 / -1; } .filters button { grid-column: 1 / -1; } .drawer { width: 100%; } .tableWrap table { min-width: 40rem; } }
 @media (max-width: 380px) { .coordinates { grid-template-columns: 1fr; } }
+
+/* Management page baseline shared visually with accounts and clients. */
+.page { gap: 1.25rem; }
+.page button { min-height: 2.75rem; border-radius: .5rem; }
+.page .primary { background: var(--brand-orange); border-color: var(--brand-orange); color: white; font-weight: 600; }
+.page .primary:hover:not(:disabled) { background: #a9431c; }
+.filters { background: #f5f7fa; border: 0; border-radius: 0; }
+.filters input, .filters select, .drawerForm input:not([type="checkbox"]), .drawerForm select { min-height: 2.75rem; border: 1px solid #7c8796; border-radius: .5rem; background: white; color: var(--foreground); font: inherit; padding: .55rem .7rem; width: 100%; }
+.tableWrap thead, .selectableRow:hover { background: #f5f7fa; }
+.tableWrap th, .tableWrap td { padding: .85rem .75rem; }
+.page .nameButton { min-height: 2.5rem; font-weight: 600; }
+.backdrop { background: #0b1b3288; }
+.drawer { width: min(100%, 34rem); height: 100%; overflow: hidden; padding: 0; }
+.drawerHead { padding: 1rem 1.5rem; border-bottom: 1px solid var(--border); }
+.drawerForm { overflow-y: auto; flex: 1; min-height: 0; margin: 0; padding: 1.25rem 1.5rem; }
+.activationSection { flex: none; margin: 0; padding: 1rem 1.5rem; }
+.formActions { flex: none; margin: 0; padding: 1rem 1.5rem max(1rem, env(safe-area-inset-bottom)); border-top: 1px solid var(--border); }
+@media (max-width: 700px) { .drawer { width: 100%; } }

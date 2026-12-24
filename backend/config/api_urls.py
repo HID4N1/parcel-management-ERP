@@ -12,18 +12,24 @@ def health(request):
 
 from app.users.views import CsrfView, LoginView, MeView, RefreshView, LogoutView
 from app.agencies.views import AgencyListCreateView, AgencyDetailView, AgencyActivationView
+from app.clients.views import ClientListCreateView, ClientDetailView, ClientDuplicateView
 from app.users.account_views import (AccountListCreateView, AccountDetailView, AccountActivationView,
-    AccountResetView, PublicResetConfirmView,
+    AccountResetView, PublicResetConfirmView, PublicResetCheckView, PublicResetRequestView,
     AgentListCreateView, AgentDetailView, AgentActivationView, AgentResetView,
     DriverListCreateView, DriverDetailView, DriverActivationView, DriverResetView)
 
 urlpatterns = [
+    path("clients/", ClientListCreateView.as_view(), name="client-list"),
+    path("clients/duplicates/", ClientDuplicateView.as_view(), name="client-duplicates"),
+    path("clients/<int:pk>/", ClientDetailView.as_view(), name="client-detail"),
     path("health/", health, name="api-health"),
     path("auth/csrf/", CsrfView.as_view()),
     path("auth/login/", LoginView.as_view()),
     path("auth/me/", MeView.as_view()),
     path("auth/refresh/", RefreshView.as_view()),
     path("auth/logout/", LogoutView.as_view()),
+    path("auth/password-reset/", PublicResetRequestView.as_view()),
+    path("auth/password-reset/check/", PublicResetCheckView.as_view()),
     path("auth/password-reset/confirm/", PublicResetConfirmView.as_view()),
     path("users/", AccountListCreateView.as_view()),
     path("users/<int:pk>/", AccountDetailView.as_view()),

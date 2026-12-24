@@ -1,11 +1,13 @@
 export type Role = "admin" | "agent" | "driver";
 
-export type NavigationItem = { href: string; label: string };
+export type NavigationItem = { href?: string; label: string };
+export type NavigationGroup = { label?: string; items: NavigationItem[] };
 
 export const routes = {
   login: "/login",
   admin: {
     dashboard: "/admin/dashboard",
+    clients: "/admin/clients",
     agencies: "/admin/agencies",
     agents: "/admin/agents",
     drivers: "/admin/drivers",
@@ -14,6 +16,7 @@ export const routes = {
   },
   agent: {
     dashboard: "/agent/dashboard",
+    clients: "/agent/clients",
     parcels: "/agent/parcels",
     trips: "/agent/trips",
   },
@@ -29,22 +32,18 @@ export const roleLabels: Record<Role, string> = {
   driver: "Chauffeur",
 };
 
-export const roleNavigation: Record<Role, NavigationItem[]> = {
+export const roleNavigation: Record<Role, NavigationGroup[]> = {
   admin: [
-    { href: routes.admin.dashboard, label: "Tableau de bord" },
-    { href: routes.admin.agencies, label: "Agences" },
-    { href: routes.admin.agents, label: "Agents" },
-    { href: routes.admin.drivers, label: "Chauffeurs" },
-    { href: routes.admin.parcels, label: "Colis" },
-    { href: routes.admin.trips, label: "Trajets" },
+    { items: [{ href: routes.admin.dashboard, label: "Tableau de bord" }] },
+    { label: "Opérations", items: [{ label: "Colis" }, { label: "Voyages" }] },
+    { label: "Gestion", items: [{ href: routes.admin.clients, label: "Clients" }, { href: routes.admin.agencies, label: "Agences" }, { href: routes.admin.agents, label: "Agents" }, { href: routes.admin.drivers, label: "Chauffeurs" }, { label: "Véhicules" }] },
+    { label: "Finance", items: [{ label: "Paiements" }] },
+    { label: "Configuration", items: [{ label: "Tarification" }] },
   ],
   agent: [
-    { href: routes.agent.dashboard, label: "Tableau de bord" },
-    { href: routes.agent.parcels, label: "Colis" },
-    { href: routes.agent.trips, label: "Trajets" },
+    { items: [{ href: routes.agent.dashboard, label: "Tableau de bord" }, { label: "Colis" }, { href: routes.agent.clients, label: "Clients" }] },
   ],
   driver: [
-    { href: routes.driver.dashboard, label: "Tableau de bord" },
-    { href: routes.driver.trips, label: "Trajets" },
+    { items: [{ href: routes.driver.dashboard, label: "Tableau de bord" }, { label: "Mes voyages" }] },
   ],
 };

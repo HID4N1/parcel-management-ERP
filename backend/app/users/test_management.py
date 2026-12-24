@@ -9,6 +9,8 @@ from app.users.models import User
 
 class ManagementTests(APITestCase):
     def setUp(self):
+        from django.core.cache import cache
+        cache.clear()
         self.agency = Agency.objects.create(country="MA", city="Rabat", address="Rue", phone="+212612345678")
         self.admin = User.objects.create_user("admin@example.test", "StrongPass123!", role="ADMIN")
         self.agent = User.objects.create_user("agent@example.test", "StrongPass123!", role="AGENT", agency=self.agency)
@@ -38,6 +40,16 @@ class ManagementTests(APITestCase):
         self.assertNotIn("setup_link", self.client.get(f"/api/v1/users/{user.pk}/").data)
         params = parse_qs(urlparse(response.data["setup_link"]).query)
         self.client.force_authenticate(user=None)
+        check = self.client.post("/api/v1/auth/password-reset/check/", {
+            "uid": params["uid"][0], "token": params["token"][0],
+        }, format="json")
+        self.assertEqual(check.status_code, 200)
+        self.assertTrue(check.data["initial_setup"])
+        rejected = self.client.post("/api/v1/auth/password-reset/confirm/", {
+            "uid": params["uid"][0], "token": params["token"][0], "password": "12345678",
+        }, format="json")
+        self.assertEqual(rejected.status_code, 400)
+        self.assertIn("password", rejected.data["error"]["details"])
         confirmed = self.client.post("/api/v1/auth/password-reset/confirm/", {
             "uid": params["uid"][0], "token": params["token"][0], "password": "FreshPass123!",
         }, format="json")
@@ -78,4 +90,10 @@ class ManagementTests(APITestCase):
         self.client.force_authenticate(user=self.agent)
         self.assertEqual(self.client.post(f"/api/v1/users/{pk}/password-reset/", {}, format="json").status_code, 403)
         self.client.force_authenticate(user=None)
-        self.assertEqual(self.client.post("/api/v1/auth/password-reset/", {"email": "agent@example.test"}, format="json").status_code, 404)
+        with patch("app.users.account_views.send_mail") as send_mail:
+            known = self.client.post("/api/v1/auth/password-reset/", {"email": "agent@example.test"}, format="json")
+            unknown = self.client.post("/api/v1/auth/password-reset/", {"email": "missing@example.test"}, format="json")
+            self.assertEqual(send_mail.call_count, 1)
+        self.assertEqual(known.status_code, 200)
+        self.assertEqual(known.data, unknown.data)
+        self.assertNotIn("setup_link", known.data)

@@ -22,6 +22,8 @@ class AuthenticationTests(APITestCase):
         super().tearDownClass()
 
     def setUp(self):
+        from django.core.cache import cache
+        cache.clear()
         self.client.handler.enforce_csrf_checks = True
         self.agency = Agency.objects.create(city="Centre", phone="+212612345678")
         self.users = {}
@@ -113,9 +115,39 @@ class AuthenticationTests(APITestCase):
         user = self.users["DRIVER"]
         uid = urlsafe_base64_encode(force_bytes(user.pk))
         token = default_token_generator.make_token(user)
+        check = self.post("/api/v1/auth/password-reset/check/", {"uid": uid, "token": token})
+        self.assertEqual(check.status_code, 200)
+        self.assertFalse(check.data["initial_setup"])
         response = self.post("/api/v1/auth/password-reset/confirm/", {
             "uid": uid, "token": token, "password": "FreshPass123!",
         })
         self.assertEqual(response.status_code, 200)
         self.assertEqual(self.client.get("/api/v1/auth/me/").status_code, 401)
         self.assertEqual(self.post("/api/v1/auth/refresh/").status_code, 401)
+        self.assertEqual(self.post("/api/v1/auth/password-reset/check/", {"uid": uid, "token": token}).status_code, 400)
+
+    def test_reset_clears_session_and_new_password_logs_in_for_staff_roles(self):
+        from django.contrib.auth.tokens import default_token_generator
+        from django.utils.encoding import force_bytes
+        from django.utils.http import urlsafe_base64_encode
+
+        for role in ("AGENT", "DRIVER"):
+            with self.subTest(role=role):
+                self.client.cookies.clear()
+                self.csrf()
+                user = self.users[role]
+                self.assertEqual(self.login(role).status_code, 200)
+                user.refresh_from_db()
+                response = self.post("/api/v1/auth/password-reset/confirm/", {
+                    "uid": urlsafe_base64_encode(force_bytes(user.pk)),
+                    "token": default_token_generator.make_token(user),
+                    "password": "FreshPass123!",
+                })
+                self.assertEqual(response.status_code, 200, response.data)
+                for cookie in ("karim_access", "karim_refresh"):
+                    self.assertEqual(response.cookies[cookie].value, "")
+                    self.assertEqual(response.cookies[cookie]["max-age"], 0)
+                self.assertEqual(self.post("/api/v1/auth/login/", {
+                    "email": user.email, "password": "FreshPass123!",
+                }).status_code, 200)
+                self.assertEqual(self.client.get("/api/v1/auth/me/").data["user"]["role"], role)

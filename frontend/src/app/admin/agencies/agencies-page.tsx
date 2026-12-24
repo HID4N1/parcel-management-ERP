@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { ApiError } from "@/lib/api-client";
-import { countries, countryCodeFromName, countryName } from "@/lib/countries";
+import { countryName } from "@/lib/countries";
+import { CountrySelect } from "@/components/admin/country-select";
 import { agenciesService, type Agency, type AgencyFilters, type AgencyInput, type AgencyPage } from "@/services/agencies.service";
 import styles from "./agencies.module.css";
 
@@ -49,7 +50,6 @@ export function AgenciesPage() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState("");
   const [form, setForm] = useState<AgencyForm>(emptyForm);
-  const [countrySearch, setCountrySearch] = useState("");
   const [formError, setFormError] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -75,9 +75,9 @@ export function AgenciesPage() {
 
   const reload = useCallback(() => { setLoading(true); setRevision(value => value + 1); }, []);
   const dirty = panelMode === "create"
-    ? Boolean(form.city || countrySearch || form.address || form.phone || form.lat || form.long || form.is_hub || form.is_partner)
+    ? Boolean(form.city || form.country || form.address || form.phone || form.lat || form.long || form.is_hub || form.is_partner)
     : panelMode === "detail" && detail ? (
-      form.city !== detail.city || form.country !== detail.country || countrySearch !== countryName(detail.country)
+      form.city !== detail.city || form.country !== detail.country
       || form.address !== detail.address || form.phone !== detail.phone || form.is_hub !== detail.is_hub || form.is_partner !== detail.is_partner
       || form.lat !== (detail.lat ?? "") || form.long !== (detail.long ?? "")
     ) : false;
@@ -125,7 +125,7 @@ export function AgenciesPage() {
   function openCreate(trigger: HTMLElement) {
     previousFocus.current = trigger;
     setPanelMode("create"); setSelectedId(null); setDetail(null); setForm({ ...emptyForm });
-    setCountrySearch(""); setFormError(""); setErrors({}); setPanelNotice(""); setDetailError("");
+    setFormError(""); setErrors({}); setPanelNotice(""); setDetailError("");
   }
 
   async function loadDetail(id: number) {
@@ -135,7 +135,6 @@ export function AgenciesPage() {
       const result = await agenciesService.get(id);
       if (detailRequest.current !== requestId) return;
       setDetail(result); setForm(formFromAgency(result));
-      setCountrySearch(result.country ? countryName(result.country) : "");
     } catch (err) { if (detailRequest.current === requestId) setDetailError(message(err)); }
     finally { if (detailRequest.current === requestId) setDetailLoading(false); }
   }
@@ -143,7 +142,7 @@ export function AgenciesPage() {
   function openDetail(id: number, trigger: HTMLElement) {
     previousFocus.current = trigger;
     setPanelMode("detail"); setSelectedId(id); setDetail(null); setForm({ ...emptyForm });
-    setCountrySearch(""); setFormError(""); setErrors({}); setPanelNotice(""); setActivationError("");
+    setFormError(""); setErrors({}); setPanelNotice(""); setActivationError("");
     void loadDetail(id);
   }
 
@@ -157,7 +156,7 @@ export function AgenciesPage() {
     event.preventDefault();
     if (!panelMode || busy || (panelMode === "detail" && !detail)) return;
     setFormError(""); setErrors({});
-    const country = countryCodeFromName(countrySearch);
+    const country = form.country;
     if (!country) { setErrors({ country: "Sélectionnez un pays dans la liste." }); setFormError("Sélectionnez un pays valide."); return; }
     if (!form.phone.trim()) { setErrors({ phone: "Le téléphone est obligatoire." }); setFormError("Renseignez un téléphone."); return; }
     const lat = form.lat.trim(), long = form.long.trim();
@@ -175,7 +174,7 @@ export function AgenciesPage() {
         setPanelMode(null); requestAnimationFrame(() => previousFocus.current?.focus());
       } else if (detail) {
         const updated = await agenciesService.update(detail.id, input);
-        setDetail(updated); setForm(formFromAgency(updated)); setCountrySearch(countryName(updated.country));
+        setDetail(updated); setForm(formFromAgency(updated));
         setPanelNotice("Modifications enregistrées.");
       }
       reload();
@@ -202,7 +201,7 @@ export function AgenciesPage() {
     : "Agence …";
 
   return <section className={styles.page} aria-labelledby="page-title">
-    <div className={styles.heading}><div><h1 id="page-title">Agences</h1><p>Gérez les agences et leur accès.</p></div><button className={styles.primary} onClick={event => openCreate(event.currentTarget)}>Créer une agence</button></div>
+    <div className={styles.heading}><div><h1 id="page-title">Agences</h1><p>Gérez les agences et leur accès.</p></div><button className={styles.primary} onClick={event => openCreate(event.currentTarget)}>Ajouter une agence</button></div>
     {notice && <p className={styles.notice} role="status">{notice}</p>}
     <form className={styles.filters} onSubmit={event => { event.preventDefault(); changeFilters({ search: search.trim() }); }}>
       <label>Recherche par nom ou ville<input type="search" value={search} onChange={event => setSearch(event.target.value)} /></label>
@@ -222,11 +221,10 @@ export function AgenciesPage() {
         {detailError && <div role="alert" className={styles.feedback}>{detailError} {selectedId && <button onClick={() => void loadDetail(selectedId)}>Réessayer</button>}</div>}
         {(panelMode === "create" || detail) && <>
           {panelNotice && <p role="status" className={styles.notice}>{panelNotice}</p>}
-          <form onSubmit={submit} className={styles.drawerForm} noValidate>
+          <form id="agency-form" onSubmit={submit} className={styles.drawerForm} noValidate>
             <label>Ville<input value={form.city} onChange={event => setForm(current => ({ ...current, city: event.target.value }))} maxLength={150} required aria-invalid={!!errors.city} />{errors.city && <small className={styles.fieldError}>{errors.city}</small>}</label>
             <div className={styles.namePreview}><span>Nom de l’agence</span><output>{previewName}</output><small>Généré automatiquement à partir de la ville.</small></div>
-            <label>Pays<input list="agency-countries" value={countrySearch} required autoComplete="off" onChange={event => { const name = event.target.value; setCountrySearch(name); setForm(current => ({ ...current, country: countryCodeFromName(name) || "" })); }} onBlur={() => { if (form.country) setCountrySearch(countryName(form.country)); }} aria-invalid={!!errors.country} />{errors.country && <small className={styles.fieldError}>{errors.country}</small>}</label>
-            <datalist id="agency-countries">{countries.map(country => <option key={country.code} value={country.name} />)}</datalist>
+            <label>Pays<CountrySelect value={form.country} onChange={value => setForm(current => ({ ...current, country: value }))} required invalid={!!errors.country} />{errors.country && <small className={styles.fieldError}>{errors.country}</small>}</label>
             <label>Adresse<input value={form.address} onChange={event => setForm(current => ({ ...current, address: event.target.value }))} maxLength={255} required aria-invalid={!!errors.address} />{errors.address && <small className={styles.fieldError}>{errors.address}</small>}</label>
             <label>Téléphone<input type="tel" value={form.phone} onChange={event => setForm(current => ({ ...current, phone: event.target.value }))} maxLength={30} placeholder="+212612345678" required aria-invalid={!!errors.phone} />{errors.phone && <small className={styles.fieldError}>{errors.phone}</small>}</label>
             <label className={styles.check}><input type="checkbox" checked={form.is_hub} onChange={event => setForm(current => ({ ...current, is_hub: event.target.checked }))} /> Hub</label>
@@ -234,10 +232,10 @@ export function AgenciesPage() {
             <div className={styles.coordinates}><label>Latitude (facultatif)<input type="text" inputMode="decimal" value={form.lat} onChange={event => setForm(current => ({ ...current, lat: event.target.value }))} placeholder="-6.123456" aria-invalid={!!errors.lat} />{errors.lat && <small className={styles.fieldError}>{errors.lat}</small>}</label><label>Longitude (facultatif)<input type="text" inputMode="decimal" value={form.long} onChange={event => setForm(current => ({ ...current, long: event.target.value }))} placeholder="-7.123456" aria-invalid={!!errors.long} />{errors.long && <small className={styles.fieldError}>{errors.long}</small>}</label></div>
             <small>Renseignez les deux coordonnées ou laissez les deux vides. Utilisez un point pour les décimales.</small>
             {formError && <p role="alert" className={styles.fieldError}>{formError}</p>}
-            <div className={styles.formActions}><button type="button" onClick={closePanel} disabled={busy || activationBusy}>Annuler</button><button className={styles.primary} disabled={busy || activationBusy} type="submit">{busy ? "Enregistrement…" : panelMode === "create" ? "Créer l’agence" : "Enregistrer les modifications"}</button></div>
           </form>
           {panelMode === "detail" && detail && <div className={styles.activationSection}><p>Statut : {detail.is_active ? "Active" : "Inactive"}</p>{activationError && <p role="alert" className={styles.fieldError}>{activationError}</p>}<button ref={activationRef} type="button" className={detail.is_active ? styles.danger : undefined} disabled={activationBusy || busy} onClick={() => { if (detail.is_active) { setActivationError(""); setConfirming(true); } else void setActive(true); }}>{activationBusy ? "Mise à jour…" : detail.is_active ? "Désactiver l’agence" : "Réactiver l’agence"}</button></div>}
         </>}
+        {(panelMode === "create" || detail) && <div className={styles.formActions}><button type="button" onClick={closePanel} disabled={busy || activationBusy}>Annuler</button><button className={styles.primary} disabled={busy || activationBusy} type="submit" form="agency-form">{busy ? "Enregistrement…" : panelMode === "create" ? "Créer l’agence" : "Enregistrer les modifications"}</button></div>}
       </aside>
     </div>}
     {confirming && detail && <div className={styles.backdrop}><div ref={confirmRef} className={styles.confirm} role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-description"><h2 id="confirm-title">Désactiver {detail.name} ?</h2><p id="confirm-description">Les agents de cette agence perdront immédiatement l’accès aux API opérationnelles, même avec une session ouverte. Leurs comptes et les références historiques seront conservés.</p>{activationError && <p role="alert" className={styles.fieldError}>{activationError}</p>}<div className={styles.formActions}><button ref={confirmCancelRef} onClick={closeConfirmation} disabled={activationBusy}>Annuler</button><button className={styles.danger} onClick={() => void setActive(false)} disabled={activationBusy}>{activationBusy ? "Désactivation…" : "Confirmer la désactivation"}</button></div></div></div>}

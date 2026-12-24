@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { authService, type User } from "@/services/auth.service";
 import { ApiError, onSessionExpired } from "@/lib/api-client";
@@ -12,16 +12,23 @@ export function safeDestination(value: string | null, role: User["role"]) {
   return value.startsWith(root) ? value : dashboard(role);
 }
 
-type AuthContextValue = { user: User | null; loading: boolean; accessError: string | null; login: (email: string, password: string, next?: string | null) => Promise<void>; logout: () => Promise<void> };
+type AuthContextValue = { user: User | null; loading: boolean; accessError: string | null; login: (email: string, password: string, next?: string | null) => Promise<void>; clearSession: () => void; logout: () => Promise<void> };
 const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [accessError, setAccessError] = useState<string | null>(null);
+  const sessionVersion = useRef(0);
   const router = useRouter();
   useEffect(() => {
-    onSessionExpired(() => { setUser(null); router.replace(routes.login); });
-    authService.me().then(result => { setUser(result.user); setAccessError(null); }).catch(error => { setUser(null); if (error instanceof ApiError && error.code === "agency_inactive") setAccessError(error.message); }).finally(() => setLoading(false));
+    const version = sessionVersion.current;
+    onSessionExpired(() => {
+      setUser(null);
+      const path = window.location.pathname;
+      const next = /^\/(admin|agent|driver)\//.test(path) ? `&next=${encodeURIComponent(path)}` : "";
+      router.replace(`${routes.login}?reason=session-expired${next}`);
+    });
+    authService.me().then(result => { if (version === sessionVersion.current) { setUser(result.user); setAccessError(null); } }).catch(error => { if (version === sessionVersion.current) { setUser(null); if (error instanceof ApiError && error.code === "agency_inactive") setAccessError(error.message); } }).finally(() => setLoading(false));
     return () => onSessionExpired(() => {});
   }, [router]);
   const login = useCallback(async (email: string, password: string, next?: string | null) => {
@@ -30,10 +37,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(result.user);
     router.replace(safeDestination(next || null, result.user.role));
   }, [router]);
+  const clearSession = useCallback(() => { sessionVersion.current += 1; setUser(null); setAccessError(null); setLoading(false); }, []);
   const logout = useCallback(async () => {
     try { await authService.logout(); } finally { setUser(null); setAccessError(null); router.replace(routes.login); }
   }, [router]);
-  return <AuthContext.Provider value={{ user, loading, accessError, login, logout }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, loading, accessError, login, clearSession, logout }}>{children}</AuthContext.Provider>;
 }
 export function useAuth() {
   const context = useContext(AuthContext);

@@ -2,6 +2,8 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Q
+from django.conf import settings
+from django.core.mail import send_mail
 from rest_framework import generics, serializers, status
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import AllowAny
@@ -13,7 +15,7 @@ from .models import User
 from .password_reset import build_reset_link, user_for_reset
 from .permissions import IsAdmin
 from .serializers import AccountSerializer
-from .views import CsrfAPIView
+from .views import CsrfAPIView, clear_tokens
 
 
 class AccountPagination(PageNumberPagination):
@@ -26,6 +28,14 @@ class AdminResetThrottle(UserRateThrottle):
 
 class PublicResetThrottle(AnonRateThrottle):
     scope = "password_reset"
+
+
+class PublicResetCheckThrottle(AnonRateThrottle):
+    scope = "password_reset_check"
+
+
+class PublicResetRequestThrottle(AnonRateThrottle):
+    scope = "password_reset_request"
 
 
 def lock_admins():
@@ -218,4 +228,44 @@ class PublicResetConfirmView(CsrfAPIView):
             raise serializers.ValidationError({"password": exc.messages})
         user.set_password(password)
         user.save(update_fields=["password"])
+        response = Response({"ok": True})
+        clear_tokens(response)
+        return response
+
+
+class PublicResetCheckView(CsrfAPIView):
+    permission_classes = [AllowAny]
+    throttle_classes = [PublicResetCheckThrottle]
+
+    def post(self, request):
+        user = user_for_reset(request.data.get("uid", ""), request.data.get("token", ""))
+        if user is None:
+            raise serializers.ValidationError({"token": "Ce lien est invalide ou expiré."})
+        response = Response({"initial_setup": not user.has_usable_password()})
+        response["Cache-Control"] = "no-store, private"
+        return response
+
+
+class ResetRequestSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+
+
+class PublicResetRequestView(CsrfAPIView):
+    permission_classes = [AllowAny]
+    throttle_classes = [PublicResetRequestThrottle]
+
+    def post(self, request):
+        serializer = ResetRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        email = serializer.validated_data["email"].strip()
+        user = User.objects.filter(email__iexact=email, is_active=True).first()
+        if user:
+            link = build_reset_link(user)
+            send_mail(
+                "Réinitialisation de votre mot de passe ColisDex",
+                f"Pour réinitialiser votre mot de passe ColisDex, ouvrez ce lien : {link}\n\nSi vous n'avez pas fait cette demande, ignorez ce message.",
+                settings.DEFAULT_FROM_EMAIL,
+                [user.email],
+                fail_silently=True,
+            )
         return Response({"ok": True})

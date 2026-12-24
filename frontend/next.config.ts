@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  allowedDevOrigins: ["192.168.11.157"],
+  allowedDevOrigins: ["192.168.11.246"],
   skipTrailingSlashRedirect: true,
   async redirects() {
     return [{ source: "/", destination: "/login", permanent: false }];

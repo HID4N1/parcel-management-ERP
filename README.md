@@ -14,7 +14,7 @@ uv run python manage.py createsuperuser
 uv run python manage.py runserver
 ```
 
-`createsuperuser` creates the real initial administrator with the `ADMIN` business role and Django staff and superuser privileges. Use `/admin/agents` or `/admin/drivers` in the ERP for subsequent agent and chauffeur accounts. Admin account management remains outside these two pages. New accounts have unusable passwords. The ERP displays a setup link to the administrator, who copies it and sends it to the account holder through a trusted channel. No email is sent by the ERP. Set `FRONTEND_BASE_URL` to an origin reachable by the recipient; a `localhost` link works only on the recipient's own machine. Each production environment must create its own initial administrator; never use smoke accounts there.
+`createsuperuser` creates the real initial administrator with the `ADMIN` business role and Django staff and superuser privileges. Use `/admin/agents` or `/admin/drivers` in the ERP for subsequent agent and chauffeur accounts. Admin account management remains outside these two pages. New accounts have unusable passwords. The ERP displays a setup link to the administrator, who copies it and sends it to the account holder through a trusted channel. The public forgot-password form sends reset links through the configured SMTP service. Set `FRONTEND_BASE_URL` to an origin reachable by the recipient; a `localhost` link works only on the recipient's own machine. Each production environment must create its own initial administrator; never use smoke accounts there.
 
 In another terminal:
 
@@ -44,6 +44,8 @@ The smoke addresses are `smoke-admin@example.test`, `smoke-agent@example.test`, 
 | GET | `/api/v1/auth/me/` | Current user and agency name |
 | POST | `/api/v1/auth/refresh/` | Rotate refresh and access cookies |
 | POST | `/api/v1/auth/logout/` | Blacklist refresh and clear cookies |
+| POST | `/api/v1/auth/password-reset/` | Request a reset email with account-neutral confirmation |
+| POST | `/api/v1/auth/password-reset/check/` | Validate a link and identify initial setup |
 | POST | `/api/v1/auth/password-reset/confirm/` | Set a password using the administrator-provided token |
 | GET, POST | `/api/v1/users/` | Admin list/filter and create; creation returns `setup_link` |
 | GET, PATCH | `/api/v1/users/{id}/` | Admin retrieve and update |
@@ -65,6 +67,8 @@ Authentication endpoints are throttled. Authorization and active account status 
 ## Production configuration
 
 Use `DJANGO_SETTINGS_MODULE=config.settings.production`, HTTPS and PostgreSQL. Set `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, and `FRONTEND_BASE_URL`. Set `FRONTEND_BASE_URL` to the public frontend origin so copied links work for recipients. Set `API_PROXY_TARGET` on the Next.js server to the internal Django URL. The proxy must replace client-supplied `X-Forwarded-Proto` and pass the real HTTPS state. Run `uv run python manage.py check --deploy`, `migrate`, and `collectstatic --noinput` with production settings before serving traffic. Configure the frontend and backend under the same public origin so cookies and CSRF work.
+
+Configure a working SMTP service for public password recovery with `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS` or `EMAIL_USE_SSL`, and `DEFAULT_FROM_EMAIL`. Without SMTP delivery, the account-neutral confirmation remains visible but no email arrives; an administrator can still generate a link from account management.
 
 ## Verification
 
