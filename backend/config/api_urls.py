@@ -15,12 +15,15 @@ from app.users.views import CsrfView, LoginView, MeView, RefreshView, LogoutView
 from app.agencies.views import AgencyListCreateView, AgencyDetailView, AgencyActivationView
 from app.transport.views import VehicleListCreateView, VehicleDetailView, VehicleActivationView
 from app.clients.views import ClientListCreateView, ClientDetailView, ClientDuplicateView
+from app.shipments.payment_views import CollectionListView, CollectionDetailView
 from app.users.account_views import (AccountListCreateView, AccountDetailView, AccountActivationView,
     AccountResetView, PublicResetConfirmView, PublicResetCheckView, PublicResetRequestView,
     AgentListCreateView, AgentDetailView, AgentActivationView, AgentResetView,
     DriverListCreateView, DriverDetailView, DriverActivationView, DriverResetView)
 
 urlpatterns = [
+    path('payments/', CollectionListView.as_view(), name='payment-list'),
+    path('payments/<int:pk>/', CollectionDetailView.as_view(), name='payment-detail'),
     path("parcels/", include("app.shipments.urls")),
     path("pricing/configuration/", PricingConfigurationView.as_view(), name="pricing-configuration"),
     path("pricing/preview/", PricingPreviewView.as_view(), name="pricing-preview"),

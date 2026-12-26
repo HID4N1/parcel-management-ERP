@@ -126,7 +126,7 @@ Use visible labels, clear required/optional indicators and examples only where t
 
 Validate obvious errors locally and display backend field errors beside the relevant controls. Connect help/error text with aria-describedby and mark invalid inputs. Keep values after failure. Focus the first invalid field or an error summary after submission.
 
-Use explicit labels such as “Créer l’agence” and “Enregistrer les modifications”. Disable repeated submission while pending and keep button width stable. Close a form only after confirmed success or deliberate cancellation. Warn about discarding meaningful unsaved changes.
+Use explicit labels such as “Créer l’agence” and “Enregistrer les modifications”. Disable repeated submission while pending and keep button width stable. Close a form only after confirmed success or deliberate cancellation. Ask before discarding meaningful unsaved changes, using askConfirmation; guard links with guardLinkClick. Do not use window.confirm or window.alert. Closing or reloading the browser tab can only show the browser's own prompt.
 
 Drawer/dialog footers must remain reachable, respect safe areas and not cover the last field. Trap focus only while a modal surface is open; restore focus to the trigger when closed.
 
@@ -160,12 +160,26 @@ No search results	Show active criteria and an easy way to clear them
 Validation failure	Keep input, show actionable field errors and move focus appropriately
 API/network failure	Explain the failed action; offer a useful retry and preserve recoverable work
 Submission pending	Prevent duplicate submission and indicate the action in progress
-Success	Update the affected content and provide brief accessible feedback
+Success	Update the affected content and confirm with a success pop-up
 Session expired	Explain the need to reconnect; preserve a safe authorized return destination
 Forbidden/inactive agency	Explain access is unavailable; offer logout or a valid destination without leaking records
 Not found	Distinguish a missing record from a server failure without disclosing unauthorized data
 
-Use inline feedback for persistent or blocking conditions. Toasts are appropriate for brief confirmations, never the sole location for form errors. Use aria-live for suitable updates without excessive announcements. Never display raw tracebacks, token values or internal implementation details.
+Show alerts as pop-ups, using Popup from src/components/ui/popup.tsx. Do not add inline alert banners or a second notification system.
+
+- Use the success, error, warning or info tone. Successes close by themselves; other tones stay until dismissed or resolved.
+- Put recovery actions such as “Réessayer” in the pop-up. When a failed load leaves the page empty, set dismissible to false so the retry cannot be lost.
+- Pass onClose to clear the state that rendered the pop-up, so the same message can appear again.
+- Render each message once, even when a panel and its confirmation dialog share the same error.
+
+Keep these on the page instead:
+
+- Field errors, beside their field. A pop-up may summarize a failed submission but never replaces them.
+- Errors tied to one item or to live input, such as a failed photo upload or a price calculation updated while typing.
+- Lasting conditions the user must keep seeing, such as a price locked after payment or a required financial follow-up.
+- Full-page states, such as an inactive agency.
+
+Popup already announces its message to assistive technology; avoid additional announcements for the same event. Never display raw tracebacks, token values or internal implementation details.
 
 Dashboards and MVP scope
 

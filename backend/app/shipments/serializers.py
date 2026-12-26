@@ -107,7 +107,7 @@ class ParcelSerializer(serializers.ModelSerializer):
     payment_state = serializers.SerializerMethodField()
     permissions = serializers.SerializerMethodField()
     images = ParcelImageSerializer(source="active_images", many=True)
-    payment = PaymentSerializer(read_only=True)
+    payment = serializers.SerializerMethodField()
     events = EventSerializer(many=True)
     class Meta:
         model = Parcel
@@ -121,6 +121,12 @@ class ParcelSerializer(serializers.ModelSerializer):
 
     def get_payment_state(self, obj):
         return 'PAID' if obj.paid_at else 'UNPAID'
+    def get_payment(self, obj):
+        payment = getattr(obj, 'payment', None)
+        user = self.context['request'].user
+        if payment and (user.role == 'ADMIN' or payment.collecting_agency_id == user.agency_id):
+            return PaymentSerializer(payment).data
+        return None
     def get_permissions(self, obj):
         from .services import can_edit, can_collect
         user = self.context['request'].user

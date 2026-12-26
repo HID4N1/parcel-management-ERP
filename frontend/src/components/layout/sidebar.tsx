@@ -8,6 +8,7 @@ import { roleLabels, roleNavigation, type Role } from "@/lib/routes";
 
 // Keyed by the last segment of the route, shared by every role.
 const navIcons: Record<string, ReactNode> = {
+  payments: <><rect x="2" y="5" width="20" height="14" rx="2" /><circle cx="12" cy="12" r="3" /><path d="M6 12h1M17 12h1" /></>,
   dashboard: <><rect x="3" y="3" width="7" height="9" rx="1" /><rect x="14" y="3" width="7" height="5" rx="1" /><rect x="14" y="12" width="7" height="9" rx="1" /><rect x="3" y="16" width="7" height="5" rx="1" /></>,
   parcels: <><path d="M21 8v8l-9 5-9-5V8l9-5 9 5Z" /><path d="m3 8 9 5 9-5M12 13v8M7.5 5.5l9 5" /></>,
   trips: <><circle cx="6" cy="19" r="2" /><circle cx="18" cy="5" r="2" /><path d="M8 19h8a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h8" /></>,

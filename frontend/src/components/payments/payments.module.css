@@ -1,0 +1,21 @@
+.summary { display: flex; flex-wrap: wrap; gap: 1rem 3rem; margin: 0; padding-block: 1rem; border-block: 1px solid var(--border); }
+.summary dt, .facts dt { color: var(--muted); font-size: .875rem; }
+.summary dd { margin: .25rem 0 0; font-size: 1.5rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.dateFilter { display: grid; gap: .375rem; min-width: 0; font-size: .875rem; font-weight: 600; }
+.dateFilter input { min-width: 0; width: 100%; min-height: 2.75rem; border: 1px solid var(--control-border); border-radius: .5rem; padding: .5rem .75rem; background: var(--surface); color: var(--foreground); font: inherit; font-size: 1rem; }
+.number, .money { font-variant-numeric: tabular-nums; }
+.money { white-space: nowrap; }
+.table table { min-width: 64rem; }
+.table th:first-child { min-width: 10rem; }
+.table th:nth-child(2) { min-width: 11rem; }
+/* Increase specificity over the shared table cell alignment. */
+th.money, td.money { text-align: end; }
+.tracking { font-family: var(--font-geist-mono), monospace; overflow-wrap: anywhere; }
+.hint { margin: 0; color: var(--muted); font-size: .8125rem; line-height: 1.5; }
+.details { display: grid; gap: 1.5rem; }
+.total { margin: 0; font-size: 1.75rem; font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 1rem; margin: 0; }
+.facts dd { margin: .25rem 0 0; overflow-wrap: anywhere; }
+.link { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--foreground); text-underline-offset: .2rem; }
+@media (max-width: 700px) { .dateFilter { width: 100%; } }
+@media (max-width: 380px) { .facts { grid-template-columns: minmax(0, 1fr); } }
