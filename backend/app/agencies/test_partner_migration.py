@@ -14,6 +14,7 @@ class PartnerMigrationTests(TransactionTestCase):
 
     def setUp(self):
         executor = MigrationExecutor(connection)
+        self.latest_targets = executor.loader.graph.leaf_nodes()
         executor.migrate(self.migrate_from)
         state = executor.loader.project_state(self.migrate_from)
         self.Agency = state.apps.get_model("agencies", "Agency")
@@ -24,7 +25,8 @@ class PartnerMigrationTests(TransactionTestCase):
     def tearDown(self):
         self.User.objects.all().delete()
         self.Agency.objects.all().delete()
-        MigrationExecutor(connection).migrate(self.migrate_to)
+        # Restore every app rolled back through agency/user dependencies, including shipments.
+        MigrationExecutor(connection).migrate(self.latest_targets)
 
     def run_transfer(self):
         with connection.schema_editor() as editor:

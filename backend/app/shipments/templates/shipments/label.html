@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Étiquette {{ s.tracking_number }}</title>
+<style>
+@page { size:100mm 150mm; margin:0; }
+* { box-sizing:border-box; } body { margin:0; color:#000; background:#fff; font:9pt Arial,sans-serif; }
+.label { width:100mm; height:150mm; padding:4mm; display:flex; flex-direction:column; gap:1.5mm; }
+h1 { font-size:15pt; letter-spacing:.2mm; margin:0; text-align:center; } p { margin:0; overflow-wrap:anywhere; }
+.codes { flex:none; display:flex; align-items:center; justify-content:space-between; gap:2mm; height:25mm; }
+.qr { width:25mm; height:25mm; } .barcode { width:64mm; height:18mm; object-fit:contain; }
+.people,.route { display:grid; grid-template-columns:1fr 1fr; gap:2mm; }
+.people p { max-height:19mm; overflow:hidden; } .route p { max-height:14mm; overflow:hidden; }
+.block { border-top:.25mm solid #000; padding-top:1.5mm; } .description { max-height:16mm; overflow:hidden; font-size:8pt; }
+.address { max-height:21mm; overflow:hidden; font-size:8pt; } .meta { display:flex; flex-wrap:wrap; gap:1mm 3mm; justify-content:space-between; }
+.note { margin-top:auto; font-size:6.5pt; } .controls { padding:12px; font:14px Arial,sans-serif; max-width:100mm; } button { min-height:44px; }
+@media print { .controls { display:none; } }
+</style></head><body>
+<div class="controls"><p>L’émission est enregistrée et les modifications Agent sont verrouillées. Annuler le dialogue ne retire pas ce verrou. Choisissez 100 × 150 mm, échelle 100 %, sans en-têtes ni pieds de page.</p><a href="{{ parcel_url }}">Revenir à la fiche pour réimprimer et enregistrer une nouvelle émission</a><p id="overflow" hidden>Certains textes longs sont abrégés sur l’étiquette ; consultez la fiche pour le contenu complet.</p></div>
+<article class="label"><h1>{{ s.tracking_number }}</h1><div class="codes"><img class="qr" alt="QR {{ s.tracking_number }}" src="data:image/png;base64,{{ qr_data }}"><img class="barcode" alt="Code 128 {{ s.tracking_number }}" src="data:image/svg+xml;base64,{{ barcode_data }}"></div>
+<div class="people block"><p><strong>Expéditeur</strong><br>{{ s.sender.first_name|truncatechars:32 }} {{ s.sender.last_name|truncatechars:32 }}<br>{{ s.sender.phone }}</p><p><strong>Destinataire</strong><br>{{ s.recipient.first_name|truncatechars:32 }} {{ s.recipient.last_name|truncatechars:32 }}<br>{{ s.recipient.phone }}</p></div>
+<div class="route block"><p><strong>Origine</strong><br>{{ s.origin.name|truncatechars:48 }}<br>{{ s.origin.city|truncatechars:35 }}, {{ s.origin.country }}</p><p><strong>Destination</strong><br>{{ s.destination.name|truncatechars:48 }}<br>{{ s.destination.city|truncatechars:35 }}, {{ s.destination.country }}</p></div>
+<div class="block description"><strong>Contenu</strong><p>{{ s.description|truncatechars:260 }}</p></div>
+<div class="meta block"><p>{% if s.pricing_type == 'STANDARD' %}STANDARD · {{ s.actual_weight }} kg<br>Facturé : {{ s.billable_weight }} kg{% else %}FORFAIT{% endif %}</p><p><strong>{{ s.total }} {{ s.currency }}</strong><br>{{ s.payment_state }} à l’émission</p></div>
+<div class="address block">{% if s.delivery_mode == 'HOME_DELIVERY' %}<strong>Livraison à domicile</strong><p>{{ s.delivery_address|truncatechars:140 }}<br>{{ s.delivery_city|truncatechars:40 }} · {{ s.delivery_country }}<br>{{ s.delivery_phone }}</p>{% else %}<strong>Retrait en agence</strong>{% endif %}</div>
+<p class="note">Émise le {{ label.created_at|date:'d/m/Y H:i:s T' }}. Paiement à l’émission uniquement : l’application fait foi. Textes longs abrégés ; fiche complète dans l’application.</p>
+</article><script>window.addEventListener('load',function(){document.querySelectorAll('.people p,.route p,.description,.address').forEach(function(e){if(e.scrollHeight>e.clientHeight)document.getElementById('overflow').hidden=false;});window.print();});</script></body></html>

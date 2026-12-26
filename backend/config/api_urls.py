@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import include, path
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -21,6 +21,7 @@ from app.users.account_views import (AccountListCreateView, AccountDetailView, A
     DriverListCreateView, DriverDetailView, DriverActivationView, DriverResetView)
 
 urlpatterns = [
+    path("parcels/", include("app.shipments.urls")),
     path("pricing/configuration/", PricingConfigurationView.as_view(), name="pricing-configuration"),
     path("pricing/preview/", PricingPreviewView.as_view(), name="pricing-preview"),
     path("vehicles/", VehicleListCreateView.as_view(), name="vehicle-list"),

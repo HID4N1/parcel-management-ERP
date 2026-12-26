@@ -38,13 +38,13 @@ export const roleLabels: Record<Role, string> = {
 export const roleNavigation: Record<Role, NavigationGroup[]> = {
   admin: [
     { items: [{ href: routes.admin.dashboard, label: "Tableau de bord" }] },
-    { label: "Opérations", items: [{ label: "Colis" }, { label: "Voyages" }] },
+    { label: "Opérations", items: [{ href: routes.admin.parcels, label: "Colis" }, { label: "Voyages" }] },
     { label: "Gestion", items: [{ href: routes.admin.clients, label: "Clients" }, { href: routes.admin.agencies, label: "Agences" }, { href: routes.admin.agents, label: "Agents" }, { href: routes.admin.drivers, label: "Chauffeurs" }, { href: routes.admin.vehicles, label: "Véhicules" }] },
     { label: "Finance", items: [{ label: "Paiements" }] },
     { label: "Configuration", items: [{ href: routes.admin.pricing, label: "Tarification" }] },
   ],
   agent: [
-    { items: [{ href: routes.agent.dashboard, label: "Tableau de bord" }, { label: "Colis" }, { href: routes.agent.clients, label: "Clients" }, { href: routes.agent.pricing, label: "Simulation tarifaire" }] },
+    { items: [{ href: routes.agent.dashboard, label: "Tableau de bord" }, { href: routes.agent.parcels, label: "Colis" }, { href: routes.agent.clients, label: "Clients" }, { href: routes.agent.pricing, label: "Simulation tarifaire" }] },
   ],
   driver: [
     { items: [{ href: routes.driver.dashboard, label: "Tableau de bord" }, { label: "Mes voyages" }] },

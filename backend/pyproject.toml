@@ -7,6 +7,9 @@ dependencies = [
     "django-cors-headers>=4.9,<5",
     "djangorestframework>=3.18,<4",
     "djangorestframework-simplejwt>=5.5,<6",
+    "pillow>=12,<14",
     "psycopg[binary]>=3.2,<4",
+    "python-barcode>=0.16,<1",
     "python-dotenv>=1,<2",
+    "qrcode>=8,<9",
 ]
