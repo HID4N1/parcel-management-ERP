@@ -1,5 +1,6 @@
 "use client";
 
+import { askConfirmation, guardLinkClick, Popup } from "@/components/ui/popup";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { ApiError } from "@/lib/api-client";
 import { MobileMenuButton } from "@/components/layout/app-shell";
@@ -76,20 +77,14 @@ export function VehiclesPage() {
   useEffect(() => {
     if (!dirty) return;
     function beforeUnload(event: BeforeUnloadEvent) { event.preventDefault(); event.returnValue = ""; }
-    function linkClick(event: MouseEvent | globalThis.MouseEvent) {
-      const target = event.target;
-      if (!(target instanceof Element)) return;
-      const link = target.closest("a[href]") as HTMLAnchorElement | null;
-      if (link && link.origin === location.origin && !window.confirm("Quitter sans enregistrer vos modifications ?")) event.preventDefault();
-    }
     window.addEventListener("beforeunload", beforeUnload);
-    document.addEventListener("click", linkClick, true);
-    return () => { window.removeEventListener("beforeunload", beforeUnload); document.removeEventListener("click", linkClick, true); };
+    document.addEventListener("click", guardLinkClick, true);
+    return () => { window.removeEventListener("beforeunload", beforeUnload); document.removeEventListener("click", guardLinkClick, true); };
   }, [dirty]);
 
-  function closePanel() {
+  async function closePanel() {
     if (busy || activationBusy) return;
-    if (dirty && !window.confirm("Fermer sans enregistrer vos modifications ?")) return;
+    if (dirty && !(await askConfirmation("Fermer sans enregistrer vos modifications ?"))) return;
     detailRequest.current += 1;
     setMode(null); setSelectedId(null); setDetail(null); setConfirming(false);
     requestAnimationFrame(() => previousFocus.current?.focus());
@@ -178,25 +173,25 @@ export function VehiclesPage() {
   const totalPages = data ? Math.max(1, Math.ceil(data.count / 20)) : 1;
   return <section className={styles.page} aria-labelledby="page-title">
     <div className={styles.heading}><MobileMenuButton /><div><h1 id="page-title">Véhicules</h1><p>Gérez les immatriculations et la disponibilité des véhicules.</p></div><button className={styles.primary} onClick={event => openCreate(event.currentTarget)}>Ajouter un véhicule</button></div>
-    {notice && <p className={styles.notice} role="status">{notice}</p>}
+    {notice && <Popup tone="success" onClose={() => setNotice("")}>{notice}</Popup>}
     <FilterBar searchLabel="Rechercher une immatriculation" search={search} onSearch={value => { latestSearch.current = value; setSearch(value); }} activeCount={filters.is_active ? 1 : 0} onClear={() => { latestSearch.current = ""; setSearch(""); setLoading(true); setFilters({ ...initialFilters }); }}>
       <ChoiceFilter label="Statut" value={filters.is_active} onChange={is_active => { setLoading(true); setFilters(current => ({ ...current, is_active, page: 1 })); }} options={[{ value: "", label: "Tous" }, { value: "true", label: "Actifs" }, { value: "false", label: "Inactifs" }]} />
     </FilterBar>
-    {error && <div className={styles.feedback} role="alert">{error} <button onClick={reload}>Réessayer</button></div>}
+    {error && <Popup tone="error" onClose={() => setError("")} dismissible={!!data} action={<button type="button" onClick={reload}>Réessayer</button>}>{error}</Popup>}
     {loading && (data ? <p className={styles.feedback} role="status">Actualisation…</p> : <TableSkeleton columns={["Immatriculation", "Statut"]} label="Chargement des véhicules" />)}
     {data && (data.results.length ? <div className={`${styles.tableWrap} ${styles.vehicleTable}`}><table><thead><tr><th scope="col">Immatriculation</th><th scope="col">Statut</th></tr></thead><tbody>{data.results.map(vehicle => <tr key={vehicle.id} className={styles.selectableRow} onClick={event => rowClick(event, vehicle)}><th scope="row"><button id={`vehicle-name-${vehicle.id}`} className={styles.nameButton} onClick={event => { event.stopPropagation(); openDetail(vehicle.id, event.currentTarget); }}>{vehicle.registration_number}</button></th><td><StatusBadge label={vehicle.is_active ? "Actif" : "Inactif"} tone={vehicle.is_active ? "active" : "neutral"} /></td></tr>)}</tbody></table></div> : !loading && <div className={styles.feedback} role="status">{filters.search || filters.is_active ? <>Aucun véhicule ne correspond aux filtres. <button onClick={() => { latestSearch.current = ""; setSearch(""); setFilters(initialFilters); setLoading(true); }}>Effacer les filtres</button></> : <>Aucun véhicule disponible. <button onClick={event => openCreate(event.currentTarget)}>Ajouter un véhicule</button></>}</div>)}
     {data && <nav className={styles.pagination} aria-label="Pagination des véhicules"><button disabled={loading || filters.page <= 1} onClick={() => { setLoading(true); setFilters(current => ({ ...current, page: current.page - 1 })); }}>Précédent</button><span>Page {filters.page} sur {totalPages} · {data.count} véhicule{data.count > 1 ? "s" : ""}</span><button disabled={loading || filters.page >= totalPages} onClick={() => { setLoading(true); setFilters(current => ({ ...current, page: current.page + 1 })); }}>Suivant</button></nav>}
     {mode && <div className={styles.backdrop} onMouseDown={event => { if (event.target === event.currentTarget) closePanel(); }}><div ref={panelRef} className={styles.drawer} role="dialog" aria-modal="true" aria-labelledby="vehicle-drawer-title">
       <div className={styles.drawerHead}><h2 id="vehicle-drawer-title">{mode === "create" ? "Créer un véhicule" : detail?.registration_number || "Détails du véhicule"}</h2><button ref={closeRef} type="button" onClick={closePanel} disabled={busy || activationBusy} aria-label="Fermer">×</button></div>
       {detailLoading && <p className={styles.feedback} role="status">Chargement du véhicule…</p>}
-      {detailError && <div className={styles.feedback} role="alert">{detailError} {selectedId && <button onClick={() => void loadDetail(selectedId)}>Réessayer</button>}</div>}
+      {detailError && <Popup tone="error" onClose={() => setDetailError("")} action={selectedId && <button type="button" onClick={() => void loadDetail(selectedId)}>Réessayer</button>}>{detailError}</Popup>}
       {(mode === "create" || detail) && <>
-        {panelNotice && <p className={styles.notice} role="status">{panelNotice}</p>}
-        <form id="vehicle-form" className={styles.drawerForm} onSubmit={submit} noValidate><label htmlFor="vehicle-registration">Immatriculation<input ref={inputRef} id="vehicle-registration" value={registration} onChange={event => setRegistration(event.target.value)} maxLength={100} required autoComplete="off" aria-invalid={!!registrationError} aria-describedby={registrationError ? "vehicle-registration-error" : undefined} /></label>{registrationError && <small id="vehicle-registration-error" className={styles.fieldError}>{registrationError}</small>}{formError && <p className={styles.fieldError} role="alert" tabIndex={-1}>{formError}</p>}</form>
-        {mode === "detail" && detail && <div className={styles.activationSection}><p>Statut : {detail.is_active ? "Actif" : "Inactif"}</p>{activationError && <p className={styles.fieldError} role="alert">{activationError}</p>}<button ref={activationRef} type="button" className={detail.is_active ? styles.danger : undefined} disabled={busy || activationBusy} onClick={() => { if (detail.is_active) { setActivationError(""); setConfirming(true); } else void setActive(true); }}>{activationBusy ? "Mise à jour…" : detail.is_active ? "Désactiver le véhicule" : "Réactiver le véhicule"}</button></div>}
+        {panelNotice && <Popup tone="success" onClose={() => setPanelNotice("")}>{panelNotice}</Popup>}
+        <form id="vehicle-form" className={styles.drawerForm} onSubmit={submit} noValidate><label htmlFor="vehicle-registration">Immatriculation<input ref={inputRef} id="vehicle-registration" value={registration} onChange={event => setRegistration(event.target.value)} maxLength={100} required autoComplete="off" aria-invalid={!!registrationError} aria-describedby={registrationError ? "vehicle-registration-error" : undefined} /></label>{registrationError && <small id="vehicle-registration-error" className={styles.fieldError}>{registrationError}</small>}{formError && <Popup tone="error" onClose={() => setFormError("")}>{formError}</Popup>}</form>
+        {mode === "detail" && detail && <div className={styles.activationSection}><p>Statut : {detail.is_active ? "Actif" : "Inactif"}</p>{activationError && <Popup tone="error" onClose={() => setActivationError("")}>{activationError}</Popup>}<button ref={activationRef} type="button" className={detail.is_active ? styles.danger : undefined} disabled={busy || activationBusy} onClick={() => { if (detail.is_active) { setActivationError(""); setConfirming(true); } else void setActive(true); }}>{activationBusy ? "Mise à jour…" : detail.is_active ? "Désactiver le véhicule" : "Réactiver le véhicule"}</button></div>}
         <div className={styles.formActions}><button type="button" onClick={closePanel} disabled={busy || activationBusy}>Annuler</button><button type="submit" form="vehicle-form" className={styles.primary} disabled={busy || activationBusy}>{busy ? "Enregistrement…" : mode === "create" ? "Créer le véhicule" : "Enregistrer les modifications"}</button></div>
       </>}
     </div></div>}
-    {confirming && detail && <div className={styles.confirmBackdrop}><div ref={confirmRef} className={styles.confirm} role="alertdialog" aria-modal="true" aria-labelledby="vehicle-confirm-title" aria-describedby="vehicle-confirm-description"><h2 id="vehicle-confirm-title">Désactiver {detail.registration_number} ?</h2><p id="vehicle-confirm-description">Ce véhicule ne sera plus actif. Ses références historiques seront conservées.</p>{activationError && <p className={styles.fieldError} role="alert">{activationError}</p>}<div className={styles.formActions}><button ref={confirmCancelRef} onClick={closeConfirmation} disabled={activationBusy}>Annuler</button><button className={styles.danger} onClick={() => void setActive(false)} disabled={activationBusy}>{activationBusy ? "Désactivation…" : "Confirmer la désactivation"}</button></div></div></div>}
+    {confirming && detail && <div className={styles.confirmBackdrop}><div ref={confirmRef} className={styles.confirm} role="alertdialog" aria-modal="true" aria-labelledby="vehicle-confirm-title" aria-describedby="vehicle-confirm-description"><h2 id="vehicle-confirm-title">Désactiver {detail.registration_number} ?</h2><p id="vehicle-confirm-description">Ce véhicule ne sera plus actif. Ses références historiques seront conservées.</p><div className={styles.formActions}><button ref={confirmCancelRef} onClick={closeConfirmation} disabled={activationBusy}>Annuler</button><button className={styles.danger} onClick={() => void setActive(false)} disabled={activationBusy}>{activationBusy ? "Désactivation…" : "Confirmer la désactivation"}</button></div></div></div>}
   </section>;
 }

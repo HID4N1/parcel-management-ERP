@@ -1,5 +1,6 @@
 "use client";
 
+import { Popup } from "@/components/ui/popup";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { apiRequest } from "@/lib/api-client";
@@ -24,7 +25,7 @@ export function ForgotPasswordForm() {
   }
   if (sent) return <AuthShell title="Vérifiez votre messagerie" description="Si un compte actif correspond à cette adresse, vous recevrez un lien pour réinitialiser votre mot de passe."><div className={styles.actions}><Link className={styles.secondaryLink} href="/login">Retour à la connexion</Link></div></AuthShell>;
   return <AuthShell title="Mot de passe oublié" description="Saisissez l’adresse e-mail de votre compte pour recevoir un lien de réinitialisation.">
-    {error && <p ref={errorRef} tabIndex={-1} className={`${styles.feedback} ${styles.error}`} role="alert">{error}</p>}
+    {error && <Popup tone="error" messageRef={errorRef}>{error}</Popup>}
     <form className={styles.form} onSubmit={submit} noValidate>
       <div className={styles.field}><label htmlFor="email">Adresse e-mail</label><input ref={emailRef} id="email" name="email" type="email" autoComplete="email" inputMode="email" value={email} onChange={event => setEmail(event.target.value)} aria-invalid={Boolean(error)} aria-describedby={error ? "request-error" : undefined} />{error && <p id="request-error" className={styles.fieldError}>{error}</p>}</div>
       <button className={styles.primary} type="submit" disabled={busy} aria-busy={busy}>{busy ? "Envoi en cours…" : "Envoyer le lien"}</button>

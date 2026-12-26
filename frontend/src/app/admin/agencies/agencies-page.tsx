@@ -1,5 +1,6 @@
 "use client";
 
+import { askConfirmation, Popup } from "@/components/ui/popup";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { ApiError } from "@/lib/api-client";
 import { countryName } from "@/lib/countries";
@@ -93,9 +94,9 @@ export function AgenciesPage() {
       || form.lat !== (detail.lat ?? "") || form.long !== (detail.long ?? "")
     ) : false;
 
-  function closePanel() {
+  async function closePanel() {
     if (busy || activationBusy) return;
-    if (dirty && !window.confirm("Fermer sans enregistrer vos modifications ?")) return;
+    if (dirty && !(await askConfirmation("Fermer sans enregistrer vos modifications ?"))) return;
     detailRequest.current += 1;
     setPanelMode(null); setSelectedId(null); setDetail(null); setConfirming(false);
     requestAnimationFrame(() => previousFocus.current?.focus());
@@ -222,11 +223,11 @@ export function AgenciesPage() {
 
   return <section className={styles.page} aria-labelledby="page-title">
     <div className={styles.heading}><MobileMenuButton /><div><h1 id="page-title">Agences</h1><p>Gérez les agences et leur accès.</p></div><button className={styles.primary} onClick={event => openCreate(event.currentTarget)}>Ajouter une agence</button></div>
-    {notice && <p className={styles.notice} role="status">{notice}</p>}
+    {notice && <Popup tone="success" onClose={() => setNotice("")}>{notice}</Popup>}
     <FilterBar searchLabel="Recherche par nom ou ville" search={search} onSearch={value => { latestSearch.current = value; setSearch(value); }} activeCount={filters.is_partner ? 1 : 0} onClear={() => { latestSearch.current = ""; setSearch(""); changeFilters({ search: "", is_partner: "" }); }}>
       <ChoiceFilter label="Agence partenaire" value={filters.is_partner} onChange={is_partner => changeFilters({ is_partner })} options={[{ value: "", label: "Toutes" }, { value: "true", label: "Oui" }, { value: "false", label: "Non" }]} />
     </FilterBar>
-    {error && <div className={styles.feedback} role="alert">{error} <button onClick={reload}>Réessayer</button></div>}
+    {error && <Popup tone="error" onClose={() => setError("")} dismissible={!!data} action={<button type="button" onClick={reload}>Réessayer</button>}>{error}</Popup>}
     {loading && (data ? <p className={styles.feedback} role="status">Actualisation…</p> : <TableSkeleton columns={["Nom", "Pays", "Ville", "Téléphone", "Hub", "Agence partenaire", "Statut"]} label="Chargement des agences" />)}
     {data && (data.results.length ? <div className={styles.tableWrap}><table><thead><tr><th>Nom</th><th>Pays</th><th>Ville</th><th>Téléphone</th><th>Hub</th><th>Agence partenaire</th><th>Statut</th></tr></thead><tbody>{data.results.map(agency => <tr key={agency.id} className={styles.selectableRow} onClick={event => rowClick(event, agency)}><th scope="row"><button id={`agency-name-${agency.id}`} className={styles.nameButton} onClick={event => { event.stopPropagation(); openDetail(agency.id, event.currentTarget); }}>{agency.name}</button></th><td>{countryName(agency.country)}</td><td>{agency.city || "—"}</td><td>{agency.phone || "—"}</td><td><StatusBadge label={agency.is_hub ? "Oui" : "Non"} tone={agency.is_hub ? "active" : "danger"} /></td><td><StatusBadge label={agency.is_partner ? "Oui" : "Non"} tone={agency.is_partner ? "active" : "danger"} /></td><td><StatusBadge label={agency.is_active ? "Active" : "Inactive"} tone={agency.is_active ? "active" : "neutral"} /></td></tr>)}</tbody></table></div> : !loading && <p className={styles.feedback} role="status">{(filters.search || filters.is_partner) ? "Aucune agence ne correspond aux filtres." : "Aucune agence disponible."}</p>)}
     {data && <nav className={styles.pagination} aria-label="Pagination des agences"><button disabled={loading || filters.page <= 1} onClick={() => { setLoading(true); setFilters(current => ({ ...current, page: current.page - 1 })); }}>Précédent</button><span>Page {filters.page} sur {totalPages} · {data.count} agence{data.count > 1 ? "s" : ""}</span><button disabled={loading || filters.page >= totalPages} onClick={() => { setLoading(true); setFilters(current => ({ ...current, page: current.page + 1 })); }}>Suivant</button></nav>}
@@ -235,9 +236,9 @@ export function AgenciesPage() {
       <div ref={panelRef} className={styles.drawer} role="dialog" aria-modal="true" aria-labelledby="drawer-title">
         <div className={styles.drawerHead}><h2 id="drawer-title">{panelMode === "create" ? "Créer une agence" : detail?.name || "Détails de l’agence"}</h2><button ref={closeRef} type="button" onClick={closePanel} disabled={busy || activationBusy} aria-label="Fermer">×</button></div>
         {detailLoading && <p role="status" className={styles.feedback}>Chargement de l’agence…</p>}
-        {detailError && <div role="alert" className={styles.feedback}>{detailError} {selectedId && <button onClick={() => void loadDetail(selectedId)}>Réessayer</button>}</div>}
+        {detailError && <Popup tone="error" onClose={() => setDetailError("")} action={selectedId && <button type="button" onClick={() => void loadDetail(selectedId)}>Réessayer</button>}>{detailError}</Popup>}
         {(panelMode === "create" || detail) && <>
-          {panelNotice && <p role="status" className={styles.notice}>{panelNotice}</p>}
+          {panelNotice && <Popup tone="success" onClose={() => setPanelNotice("")}>{panelNotice}</Popup>}
           <form id="agency-form" onSubmit={submit} className={styles.drawerForm} noValidate>
             <label>Ville<input value={form.city} onChange={event => setForm(current => ({ ...current, city: event.target.value }))} maxLength={150} required aria-invalid={!!errors.city} aria-describedby={errors.city ? "agency-city-error" : undefined} />{errors.city && <small id="agency-city-error" className={styles.fieldError}>{errors.city}</small>}</label>
             <div className={styles.namePreview}><span>Nom de l’agence</span><output>{previewName}</output><small>Généré automatiquement à partir de la ville.</small></div>
@@ -248,13 +249,13 @@ export function AgenciesPage() {
             <label className={styles.check}><input type="checkbox" checked={form.is_partner} onChange={event => setForm(current => ({ ...current, is_partner: event.target.checked }))} /> Agence partenaire</label>
             <div className={styles.coordinates}><label>Latitude (facultatif)<input type="text" inputMode="decimal" value={form.lat} onChange={event => setForm(current => ({ ...current, lat: event.target.value }))} placeholder="-6.123456" aria-invalid={!!errors.lat} aria-describedby={errors.lat ? "agency-lat-error" : undefined} />{errors.lat && <small id="agency-lat-error" className={styles.fieldError}>{errors.lat}</small>}</label><label>Longitude (facultatif)<input type="text" inputMode="decimal" value={form.long} onChange={event => setForm(current => ({ ...current, long: event.target.value }))} placeholder="-7.123456" aria-invalid={!!errors.long} aria-describedby={errors.long ? "agency-long-error" : undefined} />{errors.long && <small id="agency-long-error" className={styles.fieldError}>{errors.long}</small>}</label></div>
             <small>Renseignez les deux coordonnées ou laissez les deux vides. Utilisez un point pour les décimales.</small>
-            {formError && <p role="alert" className={styles.fieldError}>{formError}</p>}
+            {formError && <Popup tone="error" onClose={() => setFormError("")}>{formError}</Popup>}
           </form>
-          {panelMode === "detail" && detail && <div className={styles.activationSection}><p>Statut : {detail.is_active ? "Active" : "Inactive"}</p>{activationError && <p role="alert" className={styles.fieldError}>{activationError}</p>}<button ref={activationRef} type="button" className={detail.is_active ? styles.danger : undefined} disabled={activationBusy || busy} onClick={() => { if (detail.is_active) { setActivationError(""); setConfirming(true); } else void setActive(true); }}>{activationBusy ? "Mise à jour…" : detail.is_active ? "Désactiver l’agence" : "Réactiver l’agence"}</button></div>}
+          {panelMode === "detail" && detail && <div className={styles.activationSection}><p>Statut : {detail.is_active ? "Active" : "Inactive"}</p>{activationError && <Popup tone="error" onClose={() => setActivationError("")}>{activationError}</Popup>}<button ref={activationRef} type="button" className={detail.is_active ? styles.danger : undefined} disabled={activationBusy || busy} onClick={() => { if (detail.is_active) { setActivationError(""); setConfirming(true); } else void setActive(true); }}>{activationBusy ? "Mise à jour…" : detail.is_active ? "Désactiver l’agence" : "Réactiver l’agence"}</button></div>}
         </>}
         {(panelMode === "create" || detail) && <div className={styles.formActions}><button type="button" onClick={closePanel} disabled={busy || activationBusy}>Annuler</button><button className={styles.primary} disabled={busy || activationBusy} type="submit" form="agency-form">{busy ? "Enregistrement…" : panelMode === "create" ? "Créer l’agence" : "Enregistrer les modifications"}</button></div>}
       </div>
     </div>}
-    {confirming && detail && <div className={styles.backdrop}><div ref={confirmRef} className={styles.confirm} role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-description"><h2 id="confirm-title">Désactiver {detail.name} ?</h2><p id="confirm-description">Les agents de cette agence perdront immédiatement l’accès aux API opérationnelles, même avec une session ouverte. Leurs comptes et les références historiques seront conservés.</p>{activationError && <p role="alert" className={styles.fieldError}>{activationError}</p>}<div className={styles.formActions}><button ref={confirmCancelRef} onClick={closeConfirmation} disabled={activationBusy}>Annuler</button><button className={styles.danger} onClick={() => void setActive(false)} disabled={activationBusy}>{activationBusy ? "Désactivation…" : "Confirmer la désactivation"}</button></div></div></div>}
+    {confirming && detail && <div className={styles.confirmBackdrop}><div ref={confirmRef} className={styles.confirm} role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-description"><h2 id="confirm-title">Désactiver {detail.name} ?</h2><p id="confirm-description">Les agents de cette agence perdront immédiatement l’accès aux API opérationnelles, même avec une session ouverte. Leurs comptes et les références historiques seront conservés.</p><div className={styles.formActions}><button ref={confirmCancelRef} onClick={closeConfirmation} disabled={activationBusy}>Annuler</button><button className={styles.danger} onClick={() => void setActive(false)} disabled={activationBusy}>{activationBusy ? "Désactivation…" : "Confirmer la désactivation"}</button></div></div></div>}
   </section>;
 }

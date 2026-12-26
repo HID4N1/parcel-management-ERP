@@ -1,5 +1,6 @@
 "use client";
 
+import { Popup } from "@/components/ui/popup";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { MobileMenuButton } from "@/components/layout/app-shell";
@@ -44,7 +45,7 @@ export function ParcelsPage({ admin = false }: { admin?: boolean }) {
       <ChoiceFilter label="Remise" value={mode} onChange={value => { setMode(value); setPage(1); }} options={[{ value: "", label: "Toutes" }, { value: "PICKUP", label: "Retrait en agence" }, { value: "HOME_DELIVERY", label: "Livraison à domicile" }]} />
       <ChoiceFilter label="Statut" value={status} onChange={value => { setStatus(value); setPage(1); }} options={[{ value: "", label: "Tous" }, ...statuses.map(([value, label]) => ({ value, label }))]} />
     </FilterBar>
-    {error && <p className={styles.error} role="alert">{error} <button onClick={() => setRevision(value => value + 1)}>Réessayer</button></p>}
+    {error && <Popup tone="error" onClose={() => setError("")} dismissible={!!data} action={<button type="button" onClick={() => setRevision(value => value + 1)}>Réessayer</button>}>{error}</Popup>}
     {loading && (data ? <p role="status">Actualisation…</p> : <TableSkeleton columns={["Suivi", "Clients", "Parcours", "Statut", "Remise", "Montant", "Paiement"]} label="Chargement des colis" />)}
     {data && (data.results.length ? <div className={styles.tableWrap}><table><thead><tr>{["Suivi", "Clients", "Parcours", "Statut", "Remise", "Montant", "Paiement"].map(label => <th key={label}>{label}</th>)}</tr></thead><tbody>{data.results.map(parcel => <tr key={parcel.id} className={styles.row} onClick={event => { if ((event.target as Element).closest("button,a")) return; const trigger = document.getElementById(`tracking-${parcel.id}`); if (trigger) open(parcel.id, trigger); }}><th scope="row"><button id={`tracking-${parcel.id}`} className={`${styles.name} ${local.codes}`} onClick={event => open(parcel.id, event.currentTarget)}>{parcel.tracking_number}</button></th><td>{parcel.sender_snapshot.first_name} {parcel.sender_snapshot.last_name}<br />{parcel.recipient_snapshot.first_name} {parcel.recipient_snapshot.last_name}</td><td>{parcel.origin_snapshot.name}<br />{parcel.destination_snapshot.name}</td><td><StatusBadge label={parcel.status_label} tone={parcel.status === "CANCELLED" ? "danger" : "neutral"} /></td><td>{delivery(parcel.delivery_mode)}</td><td>{amount(parcel.total, parcel.currency)}</td><td><StatusBadge label={parcel.paid_at ? "Payé" : "Non payé"} tone={parcel.paid_at ? "active" : "danger"} /></td></tr>)}</tbody></table></div> : !loading && <p role="status" className={styles.feedback}>{query || status || payment || mode ? "Aucun colis ne correspond aux filtres." : "Aucun colis enregistré."}</p>)}
     {data && <nav className={styles.pagination} aria-label="Pagination des colis"><button disabled={loading || page <= 1} onClick={() => setPage(value => value - 1)}>Précédent</button><span>Page {page} sur {pages} · {data.count} colis</span><button disabled={loading || page >= pages} onClick={() => setPage(value => value + 1)}>Suivant</button></nav>}

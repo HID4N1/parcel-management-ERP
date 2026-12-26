@@ -1,0 +1,7 @@
+{% if protected and request.user.is_superuser %}
+<div class="help">
+  <p>Protected dependencies must be removed explicitly. Follow each linked record below and use its Delete page, or select those records on their model's list and choose “Delete selected”. Review and confirm each deletion, then return here and retry.</p>
+  <p>Delete parcel images, payments, labels and events before parcels; delete parcels before clients, agencies or users. Clients and user assignments can also block users and agencies. Alternatively, edit a dependent record to reference a different valid parent. No protected dependency is deleted automatically.</p>
+  <p>Deleting a parcel image permanently removes its private database content. Deleting a user also removes related tokens and permission memberships according to their existing relationships; pricing attribution is set to null.</p>
+</div>
+{% endif %}

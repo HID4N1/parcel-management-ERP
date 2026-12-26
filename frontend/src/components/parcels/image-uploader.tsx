@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- Private authenticated images must bypass the public image optimizer. */
 "use client";
 
+import { Popup } from "@/components/ui/popup";
 import { useEffect, useRef, useState } from "react";
 import { apiUpload } from "@/lib/api-client";
 import { createClientId } from "@/lib/client-id";
@@ -51,6 +52,6 @@ export function ImageUploader({ images, onChange, options, onBusy, minimum = 0 }
   return <section className={local.stack}><h3>Photos du colis</h3><p className={local.pricingState}>Au moins une photo est obligatoire. JPEG, PNG ou WebP · maximum {options.image_max_count} photos de {Math.floor(options.image_max_bytes / 1048576)} Mo.</p>
     {images.length + uploads.length < options.image_max_count && <label className={local.dropzone}><span>Ajouter des photos</span><input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={event => { add(event.target.files); event.target.value = ""; }} /><small>Appareil photo ou galerie sur téléphone. Sur ordinateur, vous pouvez aussi déposer les fichiers ici.</small></label>}
     <div className={local.images}>{images.map((image, index) => <figure className={local.image} key={image.id}><img src={image.url} alt={`Photo du colis ${index + 1}`} /><button type="button" disabled={images.length <= minimum} title={images.length <= minimum ? "Conservez au moins une photo active." : undefined} onClick={() => void remove(image)}>Retirer la photo {index + 1}</button></figure>)}{uploads.map(item => <figure className={local.image} key={item.key}><img src={item.url} alt={`Aperçu de ${item.file.name}`} /><figcaption>{item.file.name}</figcaption><progress value={item.progress} max={100} aria-label={`Dépôt de ${item.file.name}`} />{item.status === "pending" ? <p role="status">{item.progress}% · {item.progress === 100 ? "Validation…" : "Dépôt…"}</p> : <><p role="alert" className={styles.error}>{item.error}</p><button type="button" onClick={() => void upload(item)}>Réessayer</button><button type="button" onClick={() => { setUploads(items => items.filter(value => value.key !== item.key)); URL.revokeObjectURL(item.url); }}>Retirer ce dépôt</button></>}</figure>)}</div>
-    {error && <p role="alert" className={styles.error}>{error}</p>}
+    {error && <Popup tone="error" onClose={() => setError("")}>{error}</Popup>}
   </section>;
 }

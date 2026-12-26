@@ -1,5 +1,6 @@
 "use client";
 
+import { Popup } from "@/components/ui/popup";
 import { useEffect, useState, type FormEvent } from "react";
 import { ApiError } from "@/lib/api-client";
 import { MobileMenuButton } from "@/components/layout/app-shell";
@@ -77,7 +78,7 @@ export function PricingSettings() {
     <div className={styles.workspace}>
       <div className={styles.configuration}>
         {loading && <p className={styles.feedback} role="status">Chargement des paramètres…</p>}
-        {error && <p className={`${styles.feedback} ${styles.error}`} role="alert">{error}</p>}
+        {error && <Popup tone="error" onClose={() => setError("")}>{error}</Popup>}
         {stale && <div className={styles.actions}><button type="button" onClick={() => void load()}>Recharger les paramètres actuels</button></div>}
         {!loading && !configuration && <div className={styles.actions}><button type="button" onClick={() => void load()}>Réessayer</button></div>}
         {configuration && values && <form className={styles.settingsForm} onSubmit={save}>
@@ -86,7 +87,7 @@ export function PricingSettings() {
           <SettingsGroup title="Prix minimums" help="Les minimums STANDARD et FORFAIT se règlent séparément." fields={fields.slice(4)} values={values} errors={fieldErrors} onChange={change} />
           <p className={styles.meta}>{configuration.updated_at ? `Dernière modification : ${configuration.updated_by?.name ?? "Administrateur"}, le ${new Intl.DateTimeFormat("fr-MA", { dateStyle: "medium", timeStyle: "short" }).format(new Date(configuration.updated_at))}` : "Paramètres initiaux · aucune modification enregistrée"} · Révision {configuration.revision}</p>
           <div className={styles.saveBar}><span className={styles.meta}>{dirty ? "Modifications non enregistrées" : "Aucune modification"}</span><div className={styles.actions}><button type="button" onClick={cancel} disabled={!dirty || busy}>Annuler les modifications</button><button className={styles.primary} type="submit" disabled={!dirty || busy || stale}>{busy ? "Enregistrement…" : "Enregistrer les modifications"}</button></div></div>
-          {success && <p className={`${styles.feedback} ${styles.success}`} role="status">{success}</p>}
+          {success && <Popup tone="success" onClose={() => setSuccess("")}>{success}</Popup>}
         </form>}
       </div>
       <aside className={styles.simulation}><PricingPreview draftSettings={dirty ? values : undefined} draftReady={Boolean(configuration && values)} configurationRevision={configuration?.revision} onDraftErrors={setFieldErrors} /></aside>

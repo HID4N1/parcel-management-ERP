@@ -72,7 +72,7 @@ class ParcelAdminTests(TestCase):
                 expected = 1 if next(iter(params)) in ('payment_state', 'status__exact', 'pricing_type__exact', 'origin_agency__id__exact') else 0
                 self.assertEqual(self.client.get(self.list_url, params).context['cl'].result_count, expected)
 
-    def test_detail_shows_read_only_related_history_and_workflow(self):
+    def test_detail_has_editable_business_fields_and_links_to_related_pages(self):
         CashPayment.objects.create(parcel=self.parcel, amount=200, currency='MAD', collecting_agency=self.origin,
                                    agency_snapshot=agency_snapshot(self.origin), collector=self.user, collector_name='Collector')
         label = LabelIssuance.objects.create(parcel=self.parcel, actor=self.user, snapshot={'tracking_number': self.parcel.tracking_number})
@@ -86,29 +86,22 @@ class ParcelAdminTests(TestCase):
         self.assertContains(response, 'Collector')
         self.assertContains(response, str(label.pk))
         self.assertContains(response, 'Historical reason')
-        self.assertNotContains(response, 'name="_save"')
-        self.assertFalse(response.context['adminform'].form.fields)
+        self.assertContains(response, 'name="_save"')
+        for field in ("status", "current_agency", "total", "paid_at", "label_issued_at", "admin_tracking_number"):
+            self.assertIn(field, response.context["adminform"].form.fields)
         for inline in response.context['inline_admin_formsets']:
             self.assertFalse(inline.has_add_permission)
             self.assertFalse(inline.has_change_permission)
             self.assertFalse(inline.has_delete_permission)
 
-    def test_mutations_are_rejected_even_for_superuser(self):
-        self.parcel.paid_at = timezone.now()
-        self.parcel.label_issued_at = timezone.now()
-        self.parcel.save()
-        before = Parcel.objects.values().get(pk=self.parcel.pk)
-        self.assertEqual(self.client.post(reverse('admin:shipments_parcel_add'), {}).status_code, 403)
-        self.assertEqual(self.client.post(self.detail_url, {
-            'status': 'DELIVERED', 'current_agency': self.destination.pk, 'paid_at': '', 'label_issued_at': '',
-            'total': '1', 'pricing_type': 'FORFAIT', 'description': 'Tampered', 'sender': self.recipient.pk,
-            'events-TOTAL_FORMS': '1', 'events-0-kind': 'DELIVERED', '_save': 'Save',
-        }).status_code, 403)
-        self.assertEqual(self.client.post(reverse('admin:shipments_parcel_delete', args=[self.parcel.pk])).status_code, 403)
-        self.client.post(self.list_url, {'action': 'delete_selected', '_selected_action': [self.parcel.pk]})
-        self.assertEqual(Parcel.objects.values().get(pk=self.parcel.pk), before)
-        self.assertFalse(ParcelEvent.objects.exists())
-        self.assertEqual(self.model_admin.get_actions(self.request()), {})
+    def test_superuser_has_crud_permissions_and_bulk_action(self):
+        request = self.request()
+        for model in (Parcel, ParcelImage, CashPayment, LabelIssuance, ParcelEvent, TrackingCounter):
+            model_admin = admin.site._registry[model]
+            self.assertTrue(model_admin.has_add_permission(request))
+            self.assertTrue(model_admin.has_change_permission(request))
+            self.assertTrue(model_admin.has_delete_permission(request))
+            self.assertIn('delete_selected', model_admin.get_actions(request))
 
     def test_agency_visibility_and_role_checks_apply_to_detail_and_images(self):
         agent = self.staff('AGENT', self.destination)
@@ -149,13 +142,11 @@ class ParcelAdminTests(TestCase):
         self.client.logout()
         self.assertEqual(self.client.get(self.image_url).status_code, 302)
 
-    def test_related_records_have_no_independent_write_surface(self):
+    def test_related_records_have_independent_admin_pages(self):
         for model in (ParcelImage, CashPayment, LabelIssuance, ParcelEvent, TrackingCounter):
-            self.assertNotIn(model, admin.site._registry)
-        for inline in self.model_admin.get_inline_instances(self.request(), self.parcel):
-            self.assertFalse(inline.has_add_permission(self.request(), self.parcel))
-            self.assertFalse(inline.has_change_permission(self.request(), self.parcel))
-            self.assertFalse(inline.has_delete_permission(self.request(), self.parcel))
+            self.assertIn(model, admin.site._registry)
+            opts = model._meta
+            self.assertEqual(self.client.get(reverse(f'admin:{opts.app_label}_{opts.model_name}_add')).status_code, 200)
 
     def test_pagination_and_related_loading(self):
         for _ in range(26):

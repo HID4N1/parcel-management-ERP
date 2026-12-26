@@ -29,5 +29,6 @@ def label_codes(tracking):
     output = io.BytesIO()
     qr.make_image().save(output, format='PNG')
     code = barcode.get('code128', tracking, writer=SVGWriter())
-    svg = code.render({'module_width': .25, 'module_height': 12, 'quiet_zone': 3, 'font_size': 0})
+    # 0.375 mm is exactly 3 dots at 203 dpi; the label prints the SVG at its natural size.
+    svg = code.render({'module_width': .375, 'module_height': 15, 'quiet_zone': 4, 'font_size': 0, 'write_text': False})
     return {'qr_data': base64.b64encode(output.getvalue()).decode(), 'barcode_data': base64.b64encode(svg).decode()}

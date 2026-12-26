@@ -1,25 +1,81 @@
-<!doctype html>
+{% load i18n tz %}{% language 'fr' %}<!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Étiquette {{ s.tracking_number }}</title>
 <style>
+/* Black and white only: solid fills and rules stay sharp on thermal printers. */
 @page { size:100mm 150mm; margin:0; }
-* { box-sizing:border-box; } body { margin:0; color:#000; background:#fff; font:9pt Arial,sans-serif; }
-.label { width:100mm; height:150mm; padding:4mm; display:flex; flex-direction:column; gap:1.5mm; }
-h1 { font-size:15pt; letter-spacing:.2mm; margin:0; text-align:center; } p { margin:0; overflow-wrap:anywhere; }
-.codes { flex:none; display:flex; align-items:center; justify-content:space-between; gap:2mm; height:25mm; }
-.qr { width:25mm; height:25mm; } .barcode { width:64mm; height:18mm; object-fit:contain; }
-.people,.route { display:grid; grid-template-columns:1fr 1fr; gap:2mm; }
-.people p { max-height:19mm; overflow:hidden; } .route p { max-height:14mm; overflow:hidden; }
-.block { border-top:.25mm solid #000; padding-top:1.5mm; } .description { max-height:16mm; overflow:hidden; font-size:8pt; }
-.address { max-height:21mm; overflow:hidden; font-size:8pt; } .meta { display:flex; flex-wrap:wrap; gap:1mm 3mm; justify-content:space-between; }
-.note { margin-top:auto; font-size:6.5pt; } .controls { padding:12px; font:14px Arial,sans-serif; max-width:100mm; } button { min-height:44px; }
-@media print { .controls { display:none; } }
+* { box-sizing:border-box; }
+body { margin:0; padding:24px 16px; background:#e9edf2; color:#000; font:8.5pt/1.3 Arial,Helvetica,sans-serif; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+p,h1,h2 { margin:0; overflow-wrap:anywhere; }
+.controls { max-width:100mm; margin:0 auto 16px; color:#0b1b32; font:14px/1.5 Arial,Helvetica,sans-serif; }
+.controls p { margin-bottom:8px; } .controls a { color:inherit; font-weight:700; }
+.label { width:100mm; height:150mm; margin:0 auto; padding:3mm; overflow:hidden; background:#fff; box-shadow:0 2px 12px #0b1b3233; }
+.frame { display:flex; flex-direction:column; height:100%; border:.4mm solid #000; }
+.frame > * { flex:none; }
+.row { display:flex; border-bottom:.4mm solid #000; }
+.cell { flex:1 1 0; min-width:0; padding:1.5mm 2mm; }
+.cell + .cell { border-left:.25mm solid #000; }
+.tag { font-size:7pt; line-height:1.2; }
+.clamp { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:1; overflow:hidden; }
+.two { -webkit-line-clamp:2; }
+
+.head { align-items:stretch; height:9mm; }
+.brand { flex:1; align-self:center; padding:0 2mm; font-size:15pt; font-weight:700; letter-spacing:-.03em; line-height:1; }
+.mode { display:flex; align-items:center; padding:0 3mm; background:#000; color:#fff; font-size:10pt; font-weight:700; }
+
+.route { height:21mm; }
+.route .from { flex:0 0 29mm; }
+.route .from strong { font-size:9.5pt; line-height:1.2; }
+.route .to { display:flex; flex-direction:column; justify-content:space-between; }
+.city { display:flex; align-items:center; gap:2mm; min-width:0; }
+.city h1 { flex:1; min-width:0; font-size:23pt; line-height:1.02; }
+.city.medium h1 { font-size:16pt; } .city.long h1 { font-size:11pt; }
+.country { flex:none; padding:.8mm 1.6mm; border:.5mm solid #000; font-size:13pt; font-weight:700; line-height:1; }
+
+.recipient { height:36mm; }
+.recipient .cell { display:flex; flex-direction:column; gap:.6mm; }
+.recipient .cell > * { flex:none; }
+.recipient h2 { font-size:15pt; line-height:1.1; } .recipient h2.long { font-size:11pt; }
+.phone { font-size:12pt; font-weight:700; line-height:1.2; }
+.address { font-size:10pt; line-height:1.25; }
+
+.detail { height:28mm; }
+.detail .cell { display:flex; flex-direction:column; gap:1.5mm; }
+.detail .qr { flex:0 0 27mm; display:grid; place-items:center; padding:0; }
+.qr img { width:25.375mm; height:25.375mm; image-rendering:pixelated; }
+
+.facts { height:13mm; }
+.facts .amount { flex-grow:1.5; white-space:nowrap; }
+.facts strong { display:block; font-size:12pt; line-height:1.2; }
+.facts .due { background:#000; color:#fff; }
+
+.scan { display:flex; flex:1 1 0; flex-direction:column; align-items:center; justify-content:center; min-height:0; }
+.scan img { display:block; max-width:100%; }
+.tracking { font-size:17pt; font-weight:700; letter-spacing:.06em; line-height:1.1; }
+.note { padding:1mm; border-top:.25mm solid #000; font-size:6.5pt; line-height:1.25; text-align:center; }
+@media print { body { padding:0; background:#fff; } .controls { display:none; } .label { margin:0; box-shadow:none; break-inside:avoid; } }
 </style></head><body>
-<div class="controls"><p>L’émission est enregistrée et les modifications Agent sont verrouillées. Annuler le dialogue ne retire pas ce verrou. Choisissez 100 × 150 mm, échelle 100 %, sans en-têtes ni pieds de page.</p><a href="{{ parcel_url }}">Revenir à la fiche pour réimprimer et enregistrer une nouvelle émission</a><p id="overflow" hidden>Certains textes longs sont abrégés sur l’étiquette ; consultez la fiche pour le contenu complet.</p></div>
-<article class="label"><h1>{{ s.tracking_number }}</h1><div class="codes"><img class="qr" alt="QR {{ s.tracking_number }}" src="data:image/png;base64,{{ qr_data }}"><img class="barcode" alt="Code 128 {{ s.tracking_number }}" src="data:image/svg+xml;base64,{{ barcode_data }}"></div>
-<div class="people block"><p><strong>Expéditeur</strong><br>{{ s.sender.first_name|truncatechars:32 }} {{ s.sender.last_name|truncatechars:32 }}<br>{{ s.sender.phone }}</p><p><strong>Destinataire</strong><br>{{ s.recipient.first_name|truncatechars:32 }} {{ s.recipient.last_name|truncatechars:32 }}<br>{{ s.recipient.phone }}</p></div>
-<div class="route block"><p><strong>Origine</strong><br>{{ s.origin.name|truncatechars:48 }}<br>{{ s.origin.city|truncatechars:35 }}, {{ s.origin.country }}</p><p><strong>Destination</strong><br>{{ s.destination.name|truncatechars:48 }}<br>{{ s.destination.city|truncatechars:35 }}, {{ s.destination.country }}</p></div>
-<div class="block description"><strong>Contenu</strong><p>{{ s.description|truncatechars:260 }}</p></div>
-<div class="meta block"><p>{% if s.pricing_type == 'STANDARD' %}STANDARD · {{ s.actual_weight }} kg<br>Facturé : {{ s.billable_weight }} kg{% else %}FORFAIT{% endif %}</p><p><strong>{{ s.total }} {{ s.currency }}</strong><br>{{ s.payment_state }} à l’émission</p></div>
-<div class="address block">{% if s.delivery_mode == 'HOME_DELIVERY' %}<strong>Livraison à domicile</strong><p>{{ s.delivery_address|truncatechars:140 }}<br>{{ s.delivery_city|truncatechars:40 }} · {{ s.delivery_country }}<br>{{ s.delivery_phone }}</p>{% else %}<strong>Retrait en agence</strong>{% endif %}</div>
-<p class="note">Émise le {{ label.created_at|date:'d/m/Y H:i:s T' }}. Paiement à l’émission uniquement : l’application fait foi. Textes longs abrégés ; fiche complète dans l’application.</p>
-</article><script>window.addEventListener('load',function(){document.querySelectorAll('.people p,.route p,.description,.address').forEach(function(e){if(e.scrollHeight>e.clientHeight)document.getElementById('overflow').hidden=false;});window.print();});</script></body></html>
+<div class="controls"><p>L’émission est enregistrée et les modifications Agent sont verrouillées. Annuler le dialogue ne retire pas ce verrou.</p><p>Choisissez 100 × 150 mm, échelle 100 %, sans en-têtes ni pieds de page.</p><p id="overflow" hidden>Certains textes longs sont abrégés sur l’étiquette ; consultez la fiche pour le contenu complet.</p><a href="{{ parcel_url }}">Revenir à la fiche pour réimprimer et enregistrer une nouvelle émission</a></div>
+<article class="label"><div class="frame">
+  <header class="row head"><p class="brand">ColisDex</p><p class="mode">{% if s.delivery_mode == 'HOME_DELIVERY' %}Livraison à domicile{% else %}Retrait en agence{% endif %}</p></header>
+  <section class="row route">
+    <div class="cell from"><p class="tag">Origine</p><strong class="clamp two">{{ s.origin.city }}, {{ s.origin.country }}</strong><p class="clamp two">{{ s.origin.name }}</p></div>
+    <div class="cell to"><p class="tag">Destination</p><div class="city{% if s.destination.city|length > 22 %} long{% elif s.destination.city|length > 10 %} medium{% endif %}"><h1 class="clamp two">{{ s.destination.city }}</h1><span class="country">{{ s.destination.country }}</span></div><p class="clamp">{{ s.destination.name }}</p></div>
+  </section>
+  <section class="row recipient"><div class="cell"><p class="tag">Destinataire</p>
+    {% with name=s.recipient.first_name|add:' '|add:s.recipient.last_name %}<h2 class="clamp two{% if name|length > 28 %} long{% endif %}">{{ name }}</h2>{% endwith %}
+    <p class="phone">{{ s.recipient.phone }}</p>
+    {% if s.delivery_mode == 'HOME_DELIVERY' %}<p class="address clamp two">{{ s.delivery_address }}</p><p class="address clamp"><strong>{{ s.delivery_city }}, {{ s.delivery_country }}</strong>{% if s.delivery_phone and s.delivery_phone != s.recipient.phone %} — Tél. livraison : {{ s.delivery_phone }}{% endif %}</p>
+    {% else %}<p class="address clamp two">À retirer : {{ s.destination.name }}{% if s.destination.address %}, {{ s.destination.address }}{% endif %}</p>{% if s.destination.phone %}<p class="address">Tél. agence : {{ s.destination.phone }}</p>{% endif %}{% endif %}
+  </div></section>
+  <section class="row detail">
+    <div class="cell"><div><p class="tag">Expéditeur</p><p class="clamp"><strong>{{ s.sender.first_name }} {{ s.sender.last_name }}</strong></p><p>{{ s.sender.phone }}</p></div><div><p class="tag">Contenu</p><p class="clamp two">{{ s.description }}</p></div></div>
+    <div class="cell qr"><img alt="QR {{ s.tracking_number }}" src="data:image/png;base64,{{ qr_data }}"></div>
+  </section>
+  <section class="row facts">
+    <div class="cell">{% if s.pricing_type == 'STANDARD' %}<p class="tag">Poids réel</p><strong>{{ s.actual_weight|floatformat:"-3g" }} kg</strong>{% else %}<p class="tag">Tarif</p><strong>Forfait</strong>{% endif %}</div>
+    <div class="cell amount{% if s.payment_state != 'Payé' %} due{% endif %}"><p class="tag">Montant</p><strong>{{ s.total|floatformat:"2g" }} {{ s.currency }}</strong><p class="tag">{{ s.payment_state }} à l’émission</p></div>
+  </section>
+  <section class="scan"><img alt="Code 128 {{ s.tracking_number }}" src="data:image/svg+xml;base64,{{ barcode_data }}"><p class="tracking">{{ s.tracking_number }}</p></section>
+  <p class="note">Émise le {{ label.created_at|timezone:'Africa/Casablanca'|date:'d/m/Y à H:i' }}. Paiement et textes complets : l’application fait foi.</p>
+</div></article>
+<script>window.addEventListener('load',function(){document.querySelectorAll('.clamp').forEach(function(e){if(e.scrollHeight>e.clientHeight+1)document.getElementById('overflow').hidden=false;});window.print();});</script></body></html>{% endlanguage %}

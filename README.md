@@ -82,3 +82,66 @@ npm run lint
 npx tsc --noEmit
 npm run build
 ```
+
+## Django superuser administration
+
+The backend's `/admin/` is Django admin, separate from the Next.js ColisDex `/admin/`
+application pages. An active Django staff superuser can create, view, edit and
+individually or bulk-delete all 11 project models: agencies, users, clients,
+vehicles, pricing configuration, parcels, private parcel images, cash payments,
+parcel events, label issuances and tracking counters. The business role does not
+limit superuser administration. Staff without superuser status still need Django
+model permissions; parcel writes and operational record writes remain reserved
+for superusers, and existing staff parcel visibility rules still apply.
+
+Parcel status, custody agency, prices, payment and print-lock dates, snapshots,
+versions and tracking numbers can be corrected directly. Related records have
+their own searchable admin pages, linked from each parcel; the parcel's inlines
+provide inspection and change links. Image forms upload or replace private image
+bytes in the database. Deleting an image row permanently removes those bytes in
+the same transaction, with no external file to clean up. Temporary images without
+a parcel can also be managed by superusers. User passwords use Django's standard
+password creation and change pages; the user edit form never accepts a hash as a
+new password.
+
+These are deliberate maintenance operations. They do not run the application's
+payment, quote, cancellation or label workflows and do not automatically reconcile
+snapshots, payments, paid dates or labels with one another. Administrators must
+keep any dependent business data consistent. Direct agency naming and assignment
+to an inactive agency are superuser-only form/save exceptions; application model
+validation and API behavior remain unchanged. Role/agency consistency, valid
+field values, foreign keys and unique constraints remain enforced.
+
+Protected deletion is explicit: open Delete (or select records and choose Delete
+selected), inspect the confirmation page and follow the links to blocking records.
+Delete each dependent record through its own confirmation page, or reassign it to
+a valid parent, then retry the original deletion. Nothing protected is removed
+automatically. Delete images, payments, labels and events before their parcels;
+delete parcels before their clients, agencies or registering users. Clients also
+protect their creator; agency assignments protect the agency. User deletion sets
+pricing attribution to null and uses Django's existing relationships for admin
+logs, tokens and permission memberships. Historical JSON snapshots are values,
+not foreign keys, and are not rewritten by reassigning a record.
+
+Database limitations remain: pricing permits exactly one possible row ID (`1`),
+so delete/recreate is supported but a second tariff is prohibited. Quoting and
+parcel registration require that configuration to exist; recreate it after
+deletion before resuming those workflows. Reducing/deleting a tracking counter
+can cause future generated tracking numbers to collide with existing parcels;
+the uniqueness constraint still rejects duplicates. Parcel tracking
+numbers and submission UUIDs, case-insensitive user emails, normalized vehicle
+registrations, and tracking counter `(prefix, day)` pairs remain unique. Required
+references cannot be orphaned; all existing PROTECT relationships remain. No
+RESTRICT relationships exist in project models. Generated primary keys, submission
+identifiers/fingerprints and automatic timestamps remain read-only. No migrations
+or relationship changes are required. ColisDex frontend/API permissions, payment
+and print locks, and application deletion restrictions are unaffected.
+
+Admin regression coverage uses only disposable test data:
+
+```sh
+cd backend
+.venv/bin/python manage.py check
+.venv/bin/python manage.py test --noinput
+.venv/bin/python manage.py makemigrations --check --dry-run
+```

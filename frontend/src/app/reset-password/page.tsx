@@ -1,5 +1,6 @@
 "use client";
 
+import { Popup } from "@/components/ui/popup";
 import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -70,7 +71,7 @@ function ResetPasswordForm() {
   if (state === "checking") return <AuthShell title="Vérification du lien" description="Vérification de votre lien de réinitialisation…" />;
   if (state === "unavailable") return <AuthShell title="Lien indisponible" description="Nous n’avons pas pu vérifier votre lien pour le moment. Réessayez dans quelques instants."><div className={styles.actions}><Link className={styles.secondaryLink} href="/forgot-password">Demander un nouveau lien</Link></div></AuthShell>;
   return <AuthShell title={initialSetup ? "Définir votre mot de passe" : "Réinitialiser votre mot de passe"} description="Choisissez un nouveau mot de passe pour accéder à ColisDex.">
-    {generalError && <p ref={generalRef} tabIndex={-1} className={`${styles.feedback} ${styles.error}`} role="alert">{generalError}</p>}
+    {generalError && <Popup tone="error" onClose={() => setGeneralError("")} messageRef={generalRef}>{generalError}</Popup>}
     <form className={styles.form} onSubmit={submit} noValidate>
       <PasswordField id="new-password" label="Nouveau mot de passe" value={password} onChange={setPassword} autoComplete="new-password" error={passwordError} help="Au moins 8 caractères. Évitez les mots de passe courants, entièrement numériques ou proches de vos informations personnelles." inputRef={passwordRef} />
       <PasswordField id="confirm-password" label="Confirmer le mot de passe" value={confirmation} onChange={setConfirmation} autoComplete="new-password" error={confirmationError} inputRef={confirmationRef} />

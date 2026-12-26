@@ -1,11 +1,12 @@
 "use client";
+import { Popup } from "@/components/ui/popup";
 import { ValidationProvider, FieldError, ParcelTextarea, validationErrors } from "./validation";
 import { useCallback, useRef, useState } from "react";
 import { ApiError } from "@/lib/api-client";
 import { ClientPicker } from "./client-picker";
 import { ImageUploader } from "./image-uploader";
 import { RouteFields, PriceFields, quoteInput } from "./parcel-fields";
-import { errorMessage, useUnsaved } from "./shared";
+import { amount, delivery, errorMessage, useUnsaved } from "./shared";
 import { AutomaticPrice } from "./automatic-price";
 import { PriceFinalization } from "./price-finalization";
 import { useParcelQuote } from "./use-parcel-quote";
@@ -13,6 +14,7 @@ import { validDecision, decisionPayload, effectiveDecision } from "@/lib/parcel-
 import { parcelsService, type Parcel, type ParcelOptions, type ParcelInput, type ParcelImage, type Quote, type PriceDecision } from "@/services/parcels.service";
 import type { Client } from "@/services/clients.service";
 import styles from "@/components/management/management.module.css";
+import local from "./parcels.module.css";
 
 export function ParcelEdit({ parcel, options, admin, saved, dirtyChange, busyChange }: { parcel: Parcel; options: ParcelOptions; admin: boolean; saved: (parcel: Parcel) => void; dirtyChange: (dirty: boolean) => void; busyChange: (busy: boolean) => void }) {
   const [fields, setFields] = useState<Record<string,string>>({});
@@ -47,14 +49,30 @@ export function ParcelEdit({ parcel, options, admin, saved, dirtyChange, busyCha
   }
   const locked = !!parcel.paid_at || !reopened;
   const editOptions: ParcelOptions = options.agencies.some(agency => agency.id === parcel.destination_agency) ? options : { ...options, agencies: [...options.agencies, { ...parcel.destination_snapshot, name: `${parcel.destination_snapshot.name} (agence inactive, conservée)`, is_hub: false }] };
-  return <ValidationProvider errors={fields}><section><h3>Modifier le colis</h3>{parcel.paid_at ? <p className={styles.warning}>Paiement encaissé : prix, clients, parcours et livraison verrouillés, y compris pour Admin.</p> : !reopened && <><p>Le prix convenu est conservé. Pour modifier les clients, le parcours ou le tarif, rouvrez sa finalisation.</p><button type="button" disabled={pending || uploadBusy} onClick={() => { setReopened(true); mark(); }}>Rouvrir Prix et paiement</button></>}
+  return <ValidationProvider errors={fields}><section><h3>Modifier le colis</h3>{!parcel.paid_at && !reopened && <><p>Le prix convenu est conservé. Pour modifier les clients, le parcours ou le tarif, rouvrez sa finalisation.</p><button type="button" disabled={pending || uploadBusy} onClick={() => { setReopened(true); mark(); }}>Rouvrir Prix et paiement</button></>}
     <div className={styles.form}><ClientPicker label="Expéditeur" sender value={sender} disabled={locked || pending} onChange={client => { setSender(client); setDecision(current => ({ ...current, action: "" })); mark(); }} /><ClientPicker label="Destinataire" value={recipient} disabled={locked || pending} onChange={client => { setRecipient(client); setDecision(current => ({ ...current, action: "" })); mark(); }} /></div>
     <form ref={ref} className={styles.form} onSubmit={event => { event.preventDefault(); void save(); }}><fieldset disabled={pending} className={styles.form}><legend>Détails autorisés</legend>
-      <RouteFields value={draft} change={change} options={editOptions} editing disabled={locked} /><ParcelTextarea name="description" label="Description" value={draft.description} onChange={description => change({ description })} />
-      <ImageUploader minimum={1} images={images} options={options} onChange={images => { setImages(images); mark(); }} onBusy={uploadState} /><FieldError name="image_ids" /><PriceFields value={draft} change={change} disabled={locked} />
+      {locked ? <dl className={local.summary}>
+        <div><dt>Origine</dt><dd>{parcel.origin_snapshot.name}</dd></div>
+        <div><dt>Agence d’enregistrement</dt><dd>{parcel.registration_snapshot.name}</dd></div>
+        <div><dt>Agence de destination</dt><dd>{parcel.destination_snapshot.name} · {parcel.destination_snapshot.city} ({parcel.destination_snapshot.country})</dd></div>
+        <div><dt>Mode de remise</dt><dd>{delivery(draft.delivery_mode)}</dd></div>
+        {draft.delivery_mode === "HOME_DELIVERY" && <>
+          <div><dt>Adresse de livraison</dt><dd>{draft.delivery_address}</dd></div>
+          <div><dt>Ville de livraison</dt><dd>{draft.delivery_city}</dd></div>
+          <div><dt>Pays de livraison</dt><dd>{draft.delivery_country}</dd></div>
+          <div><dt>Téléphone de livraison</dt><dd>{draft.delivery_phone}</dd></div>
+        </>}
+      </dl> : <RouteFields value={draft} change={change} options={editOptions} editing />}
+      <ParcelTextarea name="description" label="Description" value={draft.description} onChange={description => change({ description })} />
+      <ImageUploader minimum={1} images={images} options={options} onChange={images => { setImages(images); mark(); }} onBusy={uploadState} /><FieldError name="image_ids" />
+      {locked ? <dl className={local.summary}>
+        <div><dt>Type de tarification</dt><dd>{draft.pricing_type}</dd></div>
+        {draft.pricing_type === "STANDARD" ? <div><dt>Poids réel</dt><dd>{draft.actual_weight || "—"} kg</dd></div> : <div><dt>Montant final</dt><dd>{amount(draft.manual_amount || parcel.total, parcel.currency)}</dd></div>}
+      </dl> : <PriceFields value={draft} change={change} />}
       {admin && <ParcelTextarea name="reason" label="Motif de modification obligatoire" value={draft.reason || ""} onChange={reason => change({ reason })} />}
       {reopened && !parcel.paid_at && <><h4>Prix et paiement</h4><AutomaticPrice calculation={calculation} />{calculation.quote && <PriceFinalization quote={calculation.quote} decision={decision} change={value => { setDecision(value); mark(); }} />}<p>L’encaissement éventuel reste une action séparée sur cette fiche.</p></>}
       <button className={styles.primary} type="submit" disabled={uploadBusy || !dirty || reopened && (!validDecision(calculation.quote, activeDecision) || calculation.pending)}>{pending ? "Enregistrement…" : "Enregistrer les modifications"}</button>
-    </fieldset>{error && <p role="alert" tabIndex={-1} ref={errorRef} className={styles.error}>{error}</p>}</form>
+    </fieldset>{error && <Popup tone="error" onClose={() => setError("")} messageRef={errorRef}>{error}</Popup>}</form>
   </section></ValidationProvider>;
 }

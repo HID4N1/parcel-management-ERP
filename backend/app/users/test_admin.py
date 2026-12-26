@@ -16,7 +16,8 @@ class UserAdminTests(TestCase):
 
     def test_agency_is_registered_and_user_add_form_has_assignment_fields(self):
         self.assertIn(Agency, admin.site._registry)
-        self.assertFalse(admin.site._registry[Agency].has_delete_permission(None))
+        response = self.client.get(reverse("admin:agencies_agency_changelist"))
+        self.assertIn("delete_selected", response.context["cl"].model_admin.get_actions(response.wsgi_request))
         response = self.client.get(reverse("admin:users_user_add"))
         self.assertEqual(response.status_code, 200)
         for field in ("role", "agency"):
@@ -28,7 +29,7 @@ class UserAdminTests(TestCase):
             {"name": "North", "country": "MA", "city": "Rabat", "address": "Main Street", "phone": "+212612345678"},
         )
         self.assertEqual(response.status_code, 302)
-        self.assertTrue(Agency.objects.filter(name="Agence Rabat").exists())
+        self.assertTrue(Agency.objects.filter(name="North").exists())
 
     def test_admin_can_create_agent_with_agency(self):
         response = self.client.post(
@@ -67,7 +68,7 @@ class UserAdminTests(TestCase):
         self.assertIn("agency", response.context["adminform"].form.errors)
         self.assertFalse(User.objects.filter(email="agent@example.test").exists())
 
-    def test_admin_rejects_assignment_to_inactive_agency(self):
+    def test_superuser_can_assign_inactive_agency(self):
         self.agency.is_active = False
         self.agency.save()
         response = self.client.post(
@@ -75,6 +76,5 @@ class UserAdminTests(TestCase):
             {"email": "agent@example.test", "usable_password": "true", "password1": "StrongPass123!",
              "password2": "StrongPass123!", "role": User.Role.AGENT, "agency": self.agency.pk, "_save": "Save"},
         )
-        self.assertEqual(response.status_code, 200)
-        self.assertIn("agency", response.context["adminform"].form.errors)
-        self.assertFalse(User.objects.filter(email="agent@example.test").exists())
+        self.assertEqual(response.status_code, 302, response.context)
+        self.assertEqual(User.objects.get(email="agent@example.test").agency, self.agency)

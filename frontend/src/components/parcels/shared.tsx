@@ -1,5 +1,6 @@
 "use client";
 
+import { askConfirmation, guardLinkClick } from "@/components/ui/popup";
 import { createPortal } from "react-dom";
 import { useEffect, useRef, type ReactNode } from "react";
 import { ApiError } from "@/lib/api-client";
@@ -33,18 +34,18 @@ export function useUnsaved(dirty: boolean) {
   useEffect(() => {
     if (!dirty) return;
     function unload(event: BeforeUnloadEvent) { event.preventDefault(); }
-    function navigate(event: MouseEvent) {
-      const link = (event.target as Element).closest("a[href]") as HTMLAnchorElement | null;
-      if (link && link.origin === window.location.origin && link.pathname !== window.location.pathname && !window.confirm("Abandonner les modifications non enregistrées ?")) { event.preventDefault(); event.stopPropagation(); }
-    }
-    const navigation = (window as unknown as { navigation?: EventTarget }).navigation;
+    type Traversal = Event & { navigationType?: string; destination?: { url: string; key: string } };
+    const navigation = (window as unknown as { navigation?: EventTarget & { traverseTo: (key: string) => unknown } }).navigation;
+    let leaving = false;
     function traverse(event: Event) {
-      const action = event as Event & { navigationType?: string; destination?: { url: string } };
-      if (action.navigationType === "traverse" && action.destination && event.cancelable && new URL(action.destination.url).pathname !== window.location.pathname && !window.confirm("Abandonner les modifications non enregistrées ?")) event.preventDefault();
+      const { navigationType, destination, cancelable } = event as Traversal;
+      if (leaving || navigationType !== "traverse" || !destination || !cancelable || new URL(destination.url).pathname === window.location.pathname) return;
+      event.preventDefault();
+      void askConfirmation("Quitter cette page ? Les modifications non enregistrées seront perdues.", "Quitter la page").then(accepted => { if (accepted) { leaving = true; navigation?.traverseTo(destination.key); } });
     }
     navigation?.addEventListener("navigate", traverse);
-    window.addEventListener("beforeunload", unload); document.addEventListener("click", navigate, true);
-    return () => { navigation?.removeEventListener("navigate", traverse); window.removeEventListener("beforeunload", unload); document.removeEventListener("click", navigate, true); };
+    window.addEventListener("beforeunload", unload); document.addEventListener("click", guardLinkClick, true);
+    return () => { navigation?.removeEventListener("navigate", traverse); window.removeEventListener("beforeunload", unload); document.removeEventListener("click", guardLinkClick, true); };
   }, [dirty]);
 }
 

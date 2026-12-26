@@ -1,4 +1,5 @@
 "use client";
+import { Popup } from "@/components/ui/popup";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { parcelsService, type Parcel } from "@/services/parcels.service";
@@ -30,7 +31,7 @@ export function TicketStep({ initial }: { initial: Parcel }) {
     <div className={local.uploads}>{parcel.permissions.print && <button className={styles.primary} disabled={pending} onClick={() => void print()}>{pending ? "Préparation…" : parcel.label_issued_at ? "Réimprimer l’étiquette" : "Imprimer l’étiquette"}</button>}
       {/* Full navigation: a fresh form with a new submission key. */}
       <button type="button" disabled={pending} onClick={() => { const url = new URL(window.location.href); url.search = ""; window.location.href = url.href; }}>Enregistrer un autre colis</button></div>
-    {notice && <p role="status" className={styles.success}>{notice}</p>}{error && <p role="alert" className={styles.error}>{error}</p>}
+    {notice && <Popup tone="success" onClose={() => setNotice("")}>{notice}</Popup>}{error && <Popup tone="error" onClose={() => setError("")}>{error}</Popup>}
     <Link className={local.recordLink} href={`/agent/parcels?parcel=${parcel.id}`}>Ouvrir la fiche du colis</Link>
   </div>;
 }

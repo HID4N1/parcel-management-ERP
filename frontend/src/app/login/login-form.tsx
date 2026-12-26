@@ -1,5 +1,6 @@
 "use client";
 
+import { Popup } from "@/components/ui/popup";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -44,8 +45,8 @@ function LoginFormContent() {
   }
 
   return <AuthShell title="Connexion" description="Accédez à votre espace de travail ColisDex.">
-    {params.get("reason") === "session-expired" && <p className={`${styles.feedback} ${styles.info}`} role="status">Votre session a expiré. Connectez-vous à nouveau pour continuer.</p>}
-    {error && <p ref={errorRef} tabIndex={-1} className={`${styles.feedback} ${styles.error}`} role="alert">{error}</p>}
+    {params.get("reason") === "session-expired" && <Popup tone="info">Votre session a expiré. Connectez-vous à nouveau pour continuer.</Popup>}
+    {error && <Popup tone="error" onClose={() => setError("")} messageRef={errorRef}>{error}</Popup>}
     <form className={styles.form} onSubmit={submit} noValidate>
       <div className={styles.field}><label htmlFor="email">Adresse e-mail</label><input ref={emailRef} id="email" name="email" type="email" autoComplete="username" inputMode="email" value={email} onChange={e => setEmail(e.target.value)} aria-invalid={Boolean(emailError)} aria-describedby={emailError ? "email-error" : undefined} />{emailError && <p id="email-error" className={styles.fieldError}>{emailError}</p>}</div>
       <PasswordField id="password" label="Mot de passe" value={password} onChange={setPassword} autoComplete="current-password" error={passwordError} inputRef={passwordRef} />

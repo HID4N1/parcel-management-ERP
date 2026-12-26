@@ -1,0 +1,25 @@
+.host { position: fixed; z-index: 60; top: max(1rem, env(safe-area-inset-top)); left: 50%; display: grid; gap: .5rem; width: min(32rem, 100%); max-height: calc(100dvh - 1rem); padding: 0 1rem 2rem; overflow-y: auto; transform: translateX(-50%); pointer-events: none; }
+.host:empty { display: none; }
+.popup { display: flex; align-items: flex-start; gap: .75rem; padding: .875rem .875rem .875rem 1rem; border: 1px solid; border-radius: .625rem; box-shadow: 0 10px 28px #0b1b3233; font-size: .9375rem; line-height: 1.45; pointer-events: auto; }
+.popup > svg { flex: none; }
+.popup[data-tone=success] { background: var(--success-surface); color: var(--success); }
+.popup[data-tone=error] { background: var(--danger-surface); color: var(--danger); }
+.popup[data-tone=warning] { background: var(--warning-surface); color: var(--warning); }
+.popup[data-tone=info] { background: var(--info-surface); color: #1e40af; }
+.content { flex: 1; min-width: 0; color: var(--foreground); overflow-wrap: anywhere; }
+.content p { margin: 0; }
+.content p:focus { outline: none; }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .625rem; }
+.actions button, .dialog button { min-height: 2.5rem; padding: .375rem .875rem; border: 1px solid var(--control-border); border-radius: .5rem; background: var(--surface); color: var(--foreground); font: inherit; font-size: .875rem; font-weight: 600; text-align: start; cursor: pointer; }
+.actions button:hover, .dialog button:hover { background: var(--surface-muted); }
+.close { flex: none; width: 2.25rem; height: 2.25rem; margin: -.375rem -.25rem -.375rem 0; border: 0; border-radius: .5rem; background: transparent; color: var(--foreground); font: inherit; font-size: 1.375rem; line-height: 1; cursor: pointer; }
+.close:hover { background: #0b1b3214; }
+.dialog { width: min(27rem, calc(100% - 2rem)); margin: auto; padding: 1.5rem; border: 0; border-radius: .75rem; background: var(--surface); color: var(--foreground); box-shadow: 0 12px 32px #0b1b3233; }
+.dialog::backdrop { background: #0b1b3288; }
+.dialog p { margin: 0 0 1.25rem; font-size: 1.0625rem; font-weight: 600; line-height: 1.45; }
+.dialog div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .75rem; }
+.dialog button { min-height: 2.75rem; }
+.dialog .confirm { border-color: var(--danger); background: var(--danger); color: #fff; }
+.dialog .confirm:hover { background: #991b1b; }
+@media (max-width: 480px) { .dialog button { flex: 1 1 auto; text-align: center; } }
+@media (prefers-reduced-motion: no-preference) { .popup { animation: appear .18s ease-out; } @keyframes appear { from { opacity: 0; transform: translateY(-.5rem); } } }
