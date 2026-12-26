@@ -7,6 +7,7 @@ import { CountrySelect } from "@/components/admin/country-select";
 import { MobileMenuButton } from "@/components/layout/app-shell";
 import { agenciesService, type Agency, type AgencyFilters, type AgencyInput, type AgencyPage } from "@/services/agencies.service";
 import { StatusBadge, TableSkeleton } from "@/components/management/management-state";
+import { ChoiceFilter, FilterBar } from "@/components/management/filters";
 import styles from "@/components/management/management.module.css";
 
 type AgencyForm = Omit<AgencyInput, "lat" | "long"> & { lat: string; long: string };
@@ -222,11 +223,9 @@ export function AgenciesPage() {
   return <section className={styles.page} aria-labelledby="page-title">
     <div className={styles.heading}><MobileMenuButton /><div><h1 id="page-title">Agences</h1><p>Gérez les agences et leur accès.</p></div><button className={styles.primary} onClick={event => openCreate(event.currentTarget)}>Ajouter une agence</button></div>
     {notice && <p className={styles.notice} role="status">{notice}</p>}
-    <div className={styles.filters}>
-      <label>Recherche par nom ou ville<input type="search" value={search} onChange={event => { latestSearch.current = event.target.value; setSearch(event.target.value); }} /></label>
-      <label>Agence partenaire<select value={filters.is_partner} onChange={event => changeFilters({ is_partner: event.target.value })}><option value="">Toutes</option><option value="true">Oui</option><option value="false">Non</option></select></label>
-      {(search || filters.is_partner) && <button type="button" onClick={() => { latestSearch.current = ""; setSearch(""); changeFilters({ search: "", is_partner: "" }); }}>Effacer</button>}
-    </div>
+    <FilterBar searchLabel="Recherche par nom ou ville" search={search} onSearch={value => { latestSearch.current = value; setSearch(value); }} activeCount={filters.is_partner ? 1 : 0} onClear={() => { latestSearch.current = ""; setSearch(""); changeFilters({ search: "", is_partner: "" }); }}>
+      <ChoiceFilter label="Agence partenaire" value={filters.is_partner} onChange={is_partner => changeFilters({ is_partner })} options={[{ value: "", label: "Toutes" }, { value: "true", label: "Oui" }, { value: "false", label: "Non" }]} />
+    </FilterBar>
     {error && <div className={styles.feedback} role="alert">{error} <button onClick={reload}>Réessayer</button></div>}
     {loading && (data ? <p className={styles.feedback} role="status">Actualisation…</p> : <TableSkeleton columns={["Nom", "Pays", "Ville", "Téléphone", "Hub", "Agence partenaire", "Statut"]} label="Chargement des agences" />)}
     {data && (data.results.length ? <div className={styles.tableWrap}><table><thead><tr><th>Nom</th><th>Pays</th><th>Ville</th><th>Téléphone</th><th>Hub</th><th>Agence partenaire</th><th>Statut</th></tr></thead><tbody>{data.results.map(agency => <tr key={agency.id} className={styles.selectableRow} onClick={event => rowClick(event, agency)}><th scope="row"><button id={`agency-name-${agency.id}`} className={styles.nameButton} onClick={event => { event.stopPropagation(); openDetail(agency.id, event.currentTarget); }}>{agency.name}</button></th><td>{countryName(agency.country)}</td><td>{agency.city || "—"}</td><td>{agency.phone || "—"}</td><td><StatusBadge label={agency.is_hub ? "Oui" : "Non"} tone={agency.is_hub ? "active" : "danger"} /></td><td><StatusBadge label={agency.is_partner ? "Oui" : "Non"} tone={agency.is_partner ? "active" : "danger"} /></td><td><StatusBadge label={agency.is_active ? "Active" : "Inactive"} tone={agency.is_active ? "active" : "neutral"} /></td></tr>)}</tbody></table></div> : !loading && <p className={styles.feedback} role="status">{(filters.search || filters.is_partner) ? "Aucune agence ne correspond aux filtres." : "Aucune agence disponible."}</p>)}

@@ -1,0 +1,206 @@
+{
+  "node_count": 1167,
+  "unverified_node_count": 0,
+  "raw_edge_count": 3021,
+  "non_object_edges": 0,
+  "missing_endpoint_edges": 0,
+  "dangling_endpoint_edges": 313,
+  "external_reference_edges": 5,
+  "self_loop_edges": 0,
+  "valid_candidate_edges": 2703,
+  "exact_duplicate_edges": 0,
+  "directed_unique_endpoint_pairs": 2631,
+  "directed_same_endpoint_collapsed_edges": 72,
+  "undirected_unique_endpoint_pairs": 2631,
+  "undirected_same_endpoint_collapsed_edges": 72,
+  "same_endpoint_group_count": 72,
+  "relation_variant_groups": 64,
+  "source_file_variant_groups": 0,
+  "source_location_variant_groups": 8,
+  "context_variant_groups": 0,
+  "post_build_graph_type": "Graph",
+  "post_build_node_count": 1256,
+  "post_build_edge_count": 2936,
+  "post_build_error": "",
+  "producer_suppression": {
+    "path": "/Users/hidan/.local/share/uv/tools/graphifyy/lib/python3.13/site-packages/graphify/extract.py",
+    "total_sites": 13,
+    "sites": [
+      {
+        "line": 2089,
+        "name": "seen_ids",
+        "tuple_arity": 0,
+        "sample": "seen_ids = {n[\"id\"] for n in nodes}"
+      },
+      {
+        "line": 2787,
+        "name": "seen_ids",
+        "tuple_arity": 0,
+        "sample": "seen_ids = {n[\"id\"] for n in nodes}"
+      },
+      {
+        "line": 2789,
+        "name": "seen_doc_refs",
+        "tuple_arity": 0,
+        "sample": "seen_doc_refs: set[str] = set()"
+      },
+      {
+        "line": 3415,
+        "name": "seen_ids",
+        "tuple_arity": 0,
+        "sample": "seen_ids: set[str] = {n[\"id\"] for n in nodes}"
+      },
+      {
+        "line": 3562,
+        "name": "seen_ids",
+        "tuple_arity": 0,
+        "sample": "seen_ids = {n.get(\"id\") for n in nodes}"
+      },
+      {
+        "line": 6059,
+        "name": "seen_keys",
+        "tuple_arity": 0,
+        "sample": "seen_keys: set[tuple] = set()"
+      },
+      {
+        "line": 6245,
+        "name": "seen_keys",
+        "tuple_arity": 0,
+        "sample": "seen_keys: set[tuple] = set()"
+      },
+      {
+        "line": 6353,
+        "name": "seen_bases",
+        "tuple_arity": 3,
+        "sample": "seen_bases: set[tuple[str, str, str]] = set()"
+      },
+      {
+        "line": 11336,
+        "name": "seen_ids",
+        "tuple_arity": 0,
+        "sample": "seen_ids: set[str] = set()"
+      },
+      {
+        "line": 11444,
+        "name": "seen_ids",
+        "tuple_arity": 0,
+        "sample": "seen_ids: set[str] = set()"
+      },
+      {
+        "line": 11523,
+        "name": "seen_ids",
+        "tuple_arity": 0,
+        "sample": "seen_ids: set[str] = set()"
+      },
+      {
+        "line": 12048,
+        "name": "seen_ids",
+        "tuple_arity": 0,
+        "sample": "seen_ids: set[str] = set()"
+      },
+      {
+        "line": 12049,
+        "name": "seen_edges",
+        "tuple_arity": 4,
+        "sample": "seen_edges: set[tuple[str, str, str, str | None]] = set()"
+      }
+    ],
+    "error": ""
+  },
+  "examples": [
+    {
+      "source": "backend_app_shipments_labels_label_snapshot",
+      "target": "backend_app_shipments_labels_label_snapshot_person",
+      "edge_count": 2,
+      "relations": [
+        "calls",
+        "contains"
+      ],
+      "source_files": [
+        "backend/app/shipments/labels.py"
+      ],
+      "source_locations": [
+        "L11",
+        "L14"
+      ],
+      "contexts": [
+        "",
+        "call"
+      ]
+    },
+    {
+      "source": "backend_app_shipments_tests_parcelconcurrencytests_parallel",
+      "target": "backend_app_shipments_tests_parcelconcurrencytests_parallel_run",
+      "edge_count": 2,
+      "relations": [
+        "contains",
+        "indirect_call"
+      ],
+      "source_files": [
+        "backend/app/shipments/tests.py"
+      ],
+      "source_locations": [
+        "L364",
+        "L373"
+      ],
+      "contexts": [
+        "",
+        "argument"
+      ]
+    },
+    {
+      "source": "backend_app_users_account_views_scopedaccountserializer",
+      "target": "backend_app_users_serializers_accountserializer",
+      "edge_count": 2,
+      "relations": [
+        "inherits",
+        "uses"
+      ],
+      "source_files": [
+        "backend/app/users/account_views.py"
+      ],
+      "source_locations": [
+        "L153"
+      ],
+      "contexts": [
+        ""
+      ]
+    },
+    {
+      "source": "backend_app_users_account_views_publicresetconfirmview",
+      "target": "backend_app_users_views_csrfapiview",
+      "edge_count": 2,
+      "relations": [
+        "inherits",
+        "uses"
+      ],
+      "source_files": [
+        "backend/app/users/account_views.py"
+      ],
+      "source_locations": [
+        "L216"
+      ],
+      "contexts": [
+        ""
+      ]
+    },
+    {
+      "source": "backend_app_users_account_views_publicresetcheckview",
+      "target": "backend_app_users_views_csrfapiview",
+      "edge_count": 2,
+      "relations": [
+        "inherits",
+        "uses"
+      ],
+      "source_files": [
+        "backend/app/users/account_views.py"
+      ],
+      "source_locations": [
+        "L236"
+      ],
+      "contexts": [
+        ""
+      ]
+    }
+  ]
+}

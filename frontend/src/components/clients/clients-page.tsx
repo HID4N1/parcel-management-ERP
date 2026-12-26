@@ -8,6 +8,7 @@ import { CountrySelect } from "@/components/admin/country-select";
 import { MobileMenuButton } from "@/components/layout/app-shell";
 import { clientsService, type Client, type ClientInput, type ClientPage, type ClientSummary } from "@/services/clients.service";
 import { TableSkeleton } from "@/components/management/management-state";
+import { FilterBar } from "@/components/management/filters";
 import styles from "@/components/management/management.module.css";
 
 const empty: ClientInput = { first_name: "", last_name: "", phone: "", identity_number: "", address: "", city: "", country: "" };
@@ -131,7 +132,7 @@ export function ClientsPage({ canEdit }: { canEdit: boolean }) {
   return <section className={styles.page} aria-labelledby="clients-title">
     <div className={styles.heading}><MobileMenuButton /><div><h1 id="clients-title">Clients</h1><p>Consultez les coordonnées des clients.</p></div><button className={styles.primary} onClick={event => openCreate(event.currentTarget)}>Ajouter un client</button></div>
     {notice && <p role="status" className={styles.success}>{notice}</p>}
-    <div className={styles.filters}><label>Recherche par nom, téléphone ou identité<input type="search" value={search} onChange={event => { latestSearch.current = event.target.value; setSearch(event.target.value); }} /></label>{(query || search) && <button type="button" onClick={() => { latestSearch.current = ""; setSearch(""); if (query || page !== 1) { setQuery(""); setPage(1); setLoading(true); } }}>Effacer</button>}</div>
+    <FilterBar searchLabel="Recherche par nom, téléphone ou identité" search={search} onSearch={value => { latestSearch.current = value; setSearch(value); }} onClear={() => { latestSearch.current = ""; setSearch(""); if (query || page !== 1) { setQuery(""); setPage(1); setLoading(true); } }} />
     {listError && <p role="alert" className={styles.feedback}>{listError} <button onClick={reload}>Réessayer</button></p>}
     {loading && (data ? <p role="status" className={styles.feedback}>Actualisation…</p> : <TableSkeleton columns={["Nom", "Téléphone", "Ville", "Pays"]} label="Chargement des clients" />)}
         {data && (data.results.length ? <div className={styles.tableWrap}><table><thead><tr><th>Nom</th><th>Téléphone</th><th>Ville</th><th>Pays</th></tr></thead><tbody>{data.results.map(client => <tr key={client.id} className={styles.row} onClick={event => rowClick(event, client)}><th scope="row"><button id={`client-name-${client.id}`} className={styles.name} onClick={event => { event.stopPropagation(); void openDetail(client.id, event.currentTarget); }}>{client.first_name} {client.last_name}</button></th><td>{client.phone}</td><td>{client.city || "—"}</td><td>{client.country ? countryName(client.country) : "—"}</td></tr>)}</tbody></table></div> : !loading && <p role="status" className={styles.feedback}>{query ? "Aucun client ne correspond à la recherche." : "Aucun client enregistré. Ajoutez un client pour commencer."}</p>)}

@@ -1,0 +1,14 @@
+{
+  "runs": [
+    {
+      "date": "2026-12-26T01:39:33.436711+00:00",
+      "input_tokens": null,
+      "output_tokens": null,
+      "files": 213,
+      "note": "Host-agent extraction completed; agent tool did not expose token usage. Zero placeholders in extraction are not measured usage."
+    }
+  ],
+  "total_input_tokens": 0,
+  "total_output_tokens": 0,
+  "token_usage_available": false
+}

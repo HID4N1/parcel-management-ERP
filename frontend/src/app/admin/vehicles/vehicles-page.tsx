@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEve
 import { ApiError } from "@/lib/api-client";
 import { MobileMenuButton } from "@/components/layout/app-shell";
 import { StatusBadge, TableSkeleton } from "@/components/management/management-state";
+import { ChoiceFilter, FilterBar } from "@/components/management/filters";
 import styles from "@/components/management/management.module.css";
 import { vehiclesService, type Vehicle, type VehicleFilters, type VehiclePage } from "@/services/vehicles.service";
 
@@ -178,11 +179,9 @@ export function VehiclesPage() {
   return <section className={styles.page} aria-labelledby="page-title">
     <div className={styles.heading}><MobileMenuButton /><div><h1 id="page-title">Véhicules</h1><p>Gérez les immatriculations et la disponibilité des véhicules.</p></div><button className={styles.primary} onClick={event => openCreate(event.currentTarget)}>Ajouter un véhicule</button></div>
     {notice && <p className={styles.notice} role="status">{notice}</p>}
-    <div className={styles.filters}>
-      <label>Rechercher une immatriculation<input type="search" value={search} onChange={event => { latestSearch.current = event.target.value; setSearch(event.target.value); }} /></label>
-      <label>Statut<select value={filters.is_active} onChange={event => { setLoading(true); setFilters(current => ({ ...current, is_active: event.target.value, page: 1 })); }}><option value="">Tous</option><option value="true">Actifs</option><option value="false">Inactifs</option></select></label>
-      {(search || filters.is_active) && <button type="button" onClick={() => { latestSearch.current = ""; setSearch(""); setLoading(true); setFilters(initialFilters); }}>Effacer les filtres</button>}
-    </div>
+    <FilterBar searchLabel="Rechercher une immatriculation" search={search} onSearch={value => { latestSearch.current = value; setSearch(value); }} activeCount={filters.is_active ? 1 : 0} onClear={() => { latestSearch.current = ""; setSearch(""); setLoading(true); setFilters({ ...initialFilters }); }}>
+      <ChoiceFilter label="Statut" value={filters.is_active} onChange={is_active => { setLoading(true); setFilters(current => ({ ...current, is_active, page: 1 })); }} options={[{ value: "", label: "Tous" }, { value: "true", label: "Actifs" }, { value: "false", label: "Inactifs" }]} />
+    </FilterBar>
     {error && <div className={styles.feedback} role="alert">{error} <button onClick={reload}>Réessayer</button></div>}
     {loading && (data ? <p className={styles.feedback} role="status">Actualisation…</p> : <TableSkeleton columns={["Immatriculation", "Statut"]} label="Chargement des véhicules" />)}
     {data && (data.results.length ? <div className={`${styles.tableWrap} ${styles.vehicleTable}`}><table><thead><tr><th scope="col">Immatriculation</th><th scope="col">Statut</th></tr></thead><tbody>{data.results.map(vehicle => <tr key={vehicle.id} className={styles.selectableRow} onClick={event => rowClick(event, vehicle)}><th scope="row"><button id={`vehicle-name-${vehicle.id}`} className={styles.nameButton} onClick={event => { event.stopPropagation(); openDetail(vehicle.id, event.currentTarget); }}>{vehicle.registration_number}</button></th><td><StatusBadge label={vehicle.is_active ? "Actif" : "Inactif"} tone={vehicle.is_active ? "active" : "neutral"} /></td></tr>)}</tbody></table></div> : !loading && <div className={styles.feedback} role="status">{filters.search || filters.is_active ? <>Aucun véhicule ne correspond aux filtres. <button onClick={() => { latestSearch.current = ""; setSearch(""); setFilters(initialFilters); setLoading(true); }}>Effacer les filtres</button></> : <>Aucun véhicule disponible. <button onClick={event => openCreate(event.currentTarget)}>Ajouter un véhicule</button></>}</div>)}

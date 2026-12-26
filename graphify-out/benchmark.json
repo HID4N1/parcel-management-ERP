@@ -1,0 +1,35 @@
+{
+  "corpus_tokens": 73184,
+  "corpus_words": 54888,
+  "nodes": 1256,
+  "edges": 2936,
+  "avg_query_tokens": 1680,
+  "reduction_ratio": 43.6,
+  "per_question": [
+    {
+      "question": "how does authentication work",
+      "query_tokens": 1603,
+      "reduction": 45.7
+    },
+    {
+      "question": "what is the main entry point",
+      "query_tokens": 2025,
+      "reduction": 36.1
+    },
+    {
+      "question": "how are errors handled",
+      "query_tokens": 1586,
+      "reduction": 46.1
+    },
+    {
+      "question": "what connects the data layer to the api",
+      "query_tokens": 1597,
+      "reduction": 45.8
+    },
+    {
+      "question": "what are the core abstractions",
+      "query_tokens": 1593,
+      "reduction": 45.9
+    }
+  ]
+}

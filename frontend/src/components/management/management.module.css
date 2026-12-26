@@ -12,14 +12,11 @@
 .page .primary:hover:not(:disabled) { background: var(--brand-orange-hover); border-color: var(--brand-orange-hover); }
 .page .danger { border-color: var(--danger); background: var(--danger); color: #fff; }
 .page .danger:hover:not(:disabled) { background: #991b1b; }
-.filters { display: flex; align-items: end; flex-wrap: wrap; gap: .75rem; }
-.filters label { flex: 0 1 auto; min-width: 9rem; }
-.filters label:first-child { flex: 1 1 15rem; }
-.filters label, .form label, .drawerForm label { display: grid; gap: .35rem; font-size: .875rem; font-weight: 600; }
-.filters input, .filters select, .form input:not([type=checkbox]), .form select, .form textarea, .drawerForm input:not([type=checkbox]), .drawerForm select, .drawerForm textarea { width: 100%; min-height: 2.75rem; padding: .55rem .75rem; border: 1px solid var(--control-border); border-radius: .5rem; background: #fff; color: var(--foreground); font: inherit; font-size: 1rem; font-weight: 400; }
+.form label, .drawerForm label { display: grid; gap: .35rem; font-size: .875rem; font-weight: 600; }
+.form input:not([type=checkbox]), .form select, .form textarea, .drawerForm input:not([type=checkbox]), .drawerForm select, .drawerForm textarea { width: 100%; min-height: 2.75rem; padding: .55rem .75rem; border: 1px solid var(--control-border); border-radius: .5rem; background: #fff; color: var(--foreground); font: inherit; font-size: 1rem; font-weight: 400; }
 .form textarea, .drawerForm textarea { min-height: 5rem; resize: vertical; }
 .form input[readonly], .form textarea[readonly] { background: var(--surface); color: var(--muted); }
-.filters input[aria-invalid=true], .form input[aria-invalid=true], .form select[aria-invalid=true], .form textarea[aria-invalid=true], .drawerForm input[aria-invalid=true], .drawerForm select[aria-invalid=true], .drawerForm textarea[aria-invalid=true] { border-color: var(--danger); }
+.form input[aria-invalid=true], .form select[aria-invalid=true], .form textarea[aria-invalid=true], .drawerForm input[aria-invalid=true], .drawerForm select[aria-invalid=true], .drawerForm textarea[aria-invalid=true] { border-color: var(--danger); }
 .tableWrap { min-width: 0; width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: .625rem; background: var(--surface); }
 .tableWrap table { width: 100%; min-width: 42rem; table-layout: auto; border-collapse: collapse; font-size: .875rem; }
 .vehicleTable table { min-width: 0; }
@@ -77,21 +74,15 @@
 .linkBox input { width: 100%; min-height: 2.75rem; padding: .5rem .7rem; border: 1px solid var(--control-border); border-radius: .5rem; font: inherit; background: #fff; }
 .linkBox p { margin: 0; color: var(--success); }
 .linkBox small { line-height: 1.45; }
-@media (max-width: 900px) { .filters label { flex: 1 1 10rem; } }
 @media (max-width: 700px) {
   .heading { flex-wrap: wrap; }
   .heading > div { flex-basis: calc(100% - 3.5rem); }
   .heading > .primary { margin-left: 3.5rem; }
-  .filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .filters label:first-child { grid-column: 1 / -1; }
-  .filters label { min-width: 0; }
   .tableWrap table { min-width: 40rem; }
   .vehicleTable table { min-width: 0; }
   .drawer { width: 100%; }
 }
 @media (max-width: 380px) {
-  .filters { grid-template-columns: minmax(0, 1fr); }
-  .filters label:first-child { grid-column: auto; }
   .heading > .primary { width: calc(100% - 3.5rem); }
   .coordinates { grid-template-columns: minmax(0, 1fr); }
   .footer button, .formActions button { flex: 1 1 auto; }

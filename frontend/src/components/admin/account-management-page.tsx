@@ -7,6 +7,7 @@ import { MobileMenuButton } from "@/components/layout/app-shell";
 import type { Agency, AgencyPage } from "@/services/agencies.service";
 import { accountService, type ManagedKind, type Account, type AccountFilters, type AccountInput, type AccountPage } from "@/services/users.service";
 import { StatusBadge, TableSkeleton } from "@/components/management/management-state";
+import { ChoiceFilter, FilterBar, SearchFilter } from "@/components/management/filters";
 import styles from "@/components/management/management.module.css";
 
 const empty: AccountInput = { first_name:"", last_name:"", email:"", phone:"", agency:null };
@@ -60,7 +61,11 @@ export function AccountManagementPage({ kind }: { kind: ManagedKind }) {
   const pages=Math.max(1,Math.ceil((data?.count||0)/20));
   return <section className={styles.page} aria-labelledby="accounts-title">
     <div className={styles.heading}><MobileMenuButton /><div><h1 id="accounts-title">{title}</h1><p>Gérez les comptes et leur accès.</p></div><button className={styles.primary} onClick={e=>openCreate(e.currentTarget)}>Ajouter un {singular}</button></div>
-    <div className={styles.filters}><label>{isAgent ? "Recherche par nom ou e-mail" : "Recherche par nom, e-mail ou téléphone"}<input type="search" value={search} onChange={e=>{latestSearch.current=e.target.value;setSearch(e.target.value);}}/></label>{isAgent&&<label>Agence<select aria-label="Agence" value={filters.agency} onChange={e=>changeFilters({agency:e.target.value})}><option value="">Toutes</option>{agencies.map(a=><option key={a.id} value={a.id}>{a.name} · {countryName(a.country)}</option>)}</select></label>}{isAgent&&<label>Agence partenaire<select value={filters.agency_is_partner} onChange={e=>changeFilters({agency_is_partner:e.target.value})}><option value="">Tous</option><option value="true">Oui</option><option value="false">Non</option></select></label>}<label>Compte<select value={filters.is_active} onChange={e=>changeFilters({is_active:e.target.value})}><option value="">Tous</option><option value="true">Actif</option><option value="false">Inactif</option></select></label><button type="button" onClick={()=>{latestSearch.current="";setSearch("");setLoading(true);setFilters(initial);}}>Effacer</button></div>
+    <FilterBar searchLabel={isAgent ? "Recherche par nom ou e-mail" : "Recherche par nom, e-mail ou téléphone"} search={search} onSearch={value => { latestSearch.current = value; setSearch(value); }} activeCount={[filters.agency, filters.agency_is_partner, filters.is_active].filter(Boolean).length} onClear={() => { latestSearch.current = ""; setSearch(""); setLoading(true); setFilters({ ...initial }); }}>
+      {isAgent && <SearchFilter label="Agence" allLabel="Toutes les agences" value={String(filters.agency)} onChange={agency => changeFilters({ agency })} options={agencies.map(agency => ({ value: String(agency.id), label: `${agency.name} · ${countryName(agency.country)}` }))} />}
+      {isAgent && <ChoiceFilter label="Agence partenaire" value={filters.agency_is_partner} onChange={agency_is_partner => changeFilters({ agency_is_partner })} options={[{ value: "", label: "Tous" }, { value: "true", label: "Oui" }, { value: "false", label: "Non" }]} />}
+      <ChoiceFilter label="Compte" value={filters.is_active} onChange={is_active => changeFilters({ is_active })} options={[{ value: "", label: "Tous" }, { value: "true", label: "Actif" }, { value: "false", label: "Inactif" }]} />
+    </FilterBar>
     {agencyError&&<p role="alert" className={styles.warning}>Agences indisponibles : {agencyError}</p>}
     {listError&&<p role="alert" className={styles.feedback}>{listError} <button onClick={reload}>Réessayer</button></p>}
     {loading && (data ? <p role="status" className={styles.feedback}>Actualisation…</p> : <TableSkeleton columns={isAgent ? ["Nom", "E-mail", "Agence", "Agence partenaire", "Compte"] : ["Nom", "E-mail", "Téléphone", "Compte"]} label={`Chargement des ${title.toLowerCase()}`} />)}
